@@ -1,0 +1,24 @@
+# Local dependencies and build artefacts
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.eslintcache
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.vercel/
+
+# Logs and macOS metadata
+*.log
+.DS_Store
