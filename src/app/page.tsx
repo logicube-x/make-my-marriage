@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import Link from 'next/link';
+import { currentAccount } from '@/server/auth/session';
 import { FamilyPlanning, HowItWorks } from '@/modules/home/components/family-planning';
 import { FrequentlyAskedQuestions } from '@/modules/home/components/frequently-asked-questions';
 import {
@@ -17,23 +19,10 @@ export const metadata: Metadata = {
   description: 'From checklists to photos, plan your entire wedding in one shared space.',
 };
 
-const manrope = localFont({ src: '../styles/fonts/manrope.woff2', weight: '400 700' });
-const display = localFont({
-  src: '../styles/fonts/instrument-serif.woff2',
-  weight: '400',
-  variable: '--instrument-serif',
-});
 const script = localFont({
   src: '../styles/fonts/great-vibes.woff2',
   weight: '400',
   variable: '--great-vibes',
-});
-const symbols = localFont({
-  src: '../styles/fonts/material-symbols.woff2',
-  weight: '300',
-  variable: '--material-symbols',
-  display: 'block',
-  adjustFontFallback: false,
 });
 
 function Hero() {
@@ -57,15 +46,15 @@ function Hero() {
           From checklists to photos, plan your entire wedding in one shared space.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-8">
-          <a
+          <Link
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary-container text-on-primary text-label-lg hover:bg-primary transition-all duration-200 motion-safe:active:scale-95"
-            href="#final-cta"
+            href="/signup"
           >
             <span>Start planning</span>
             <span aria-hidden="true" className="symbol text-[18px]">
               arrow_forward
             </span>
-          </a>
+          </Link>
           <a
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg hover:bg-surface-container-low transition-all duration-200 motion-safe:active:scale-95"
             href="#dashboard-preview"
@@ -84,13 +73,14 @@ function Hero() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const account = await currentAccount();
   return (
     <div
       id="home"
-      className={`home ${manrope.className} ${display.variable} ${script.variable} ${symbols.variable} bg-surface text-on-surface text-body-md antialiased selection:bg-secondary-container selection:text-on-secondary-fixed`}
+      className={`home ${script.variable} bg-surface text-on-surface text-body-md antialiased selection:bg-secondary-container selection:text-on-secondary-fixed`}
     >
-      <HomeHeader />
+      <HomeHeader signedIn={!!account} />
       <main>
         <Hero />
         <WeddingDemo />

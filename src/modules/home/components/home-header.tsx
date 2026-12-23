@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { useRef, useState } from 'react';
 
 const links = [
@@ -9,7 +11,7 @@ const links = [
   { href: '#faqs', label: 'FAQs' },
 ];
 
-export function HomeHeader() {
+export function HomeHeader({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -73,20 +75,24 @@ export function HomeHeader() {
             ))}
           </div>
           <div className="flex items-center gap-3 pt-3 md:pt-0">
-            <a
+            <Link
               onClick={() => setOpen(false)}
               className="flex-1 md:flex-none text-center px-4 md:max-[880px]:px-1 py-2.5 border border-outline-variant md:border-0 md:py-2 rounded-xl text-label-lg text-primary hover:bg-secondary-container/40 transition-colors duration-200"
-              href="#dashboard-preview"
+              href={signedIn ? '/account' : '/login'}
             >
-              Sign in
-            </a>
-            <a
-              onClick={() => setOpen(false)}
-              className="flex-1 md:flex-none text-center px-2 min-[880px]:px-5 py-2.5 rounded-xl bg-primary-container text-on-primary text-label-lg hover:bg-primary transition-all duration-200 motion-safe:active:scale-95"
-              href="#final-cta"
-            >
-              Start planning
-            </a>
+              {signedIn ? 'My account' : 'Sign in'}
+            </Link>
+            {signedIn ? (
+              <LogoutButton />
+            ) : (
+              <Link
+                onClick={() => setOpen(false)}
+                className="flex-1 md:flex-none text-center px-2 min-[880px]:px-5 py-2.5 rounded-xl bg-primary-container text-on-primary text-label-lg hover:bg-primary transition-all duration-200 motion-safe:active:scale-95"
+                href="/signup"
+              >
+                Start planning
+              </Link>
+            )}
           </div>
         </nav>
       </div>

@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export function PlanningCallToAction() {
   return (
     <section className="py-24 bg-primary-container text-on-primary text-center" id="final-cta">
@@ -9,15 +11,15 @@ export function PlanningCallToAction() {
           Bring both families together and start organising today.
         </p>
         <div className="pt-3">
-          <a
+          <Link
             className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-surface text-primary-container text-label-lg hover:bg-surface-container-low transition-all duration-200 motion-safe:active:scale-95"
-            href="#dashboard-preview"
+            href="/signup"
           >
             <span>Start planning your wedding</span>
             <span aria-hidden="true" className="symbol text-[18px]">
               arrow_forward
             </span>
-          </a>
+          </Link>
         </div>
         <p className="text-body-sm text-primary-fixed-dim">
           Your first step can be as simple as creating your wedding.
@@ -69,14 +71,14 @@ export function HomeFooter() {
                 </a>
               </li>
               <li>
-                <a className="hover:text-primary transition-colors" href="#dashboard-preview">
+                <Link className="hover:text-primary transition-colors" href="/login">
                   Sign in
-                </a>
+                </Link>
               </li>
               <li>
-                <a className="hover:text-primary transition-colors" href="#final-cta">
+                <Link className="hover:text-primary transition-colors" href="/signup">
                   Start planning
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

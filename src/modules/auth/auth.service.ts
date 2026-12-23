@@ -1,0 +1,75 @@
+import 'server-only';
+import { randomInt } from 'node:crypto';
+import {
+  consumeVerification,
+  createLocalAccount,
+  credentialsFor,
+  findIdentity,
+  saveRegistration,
+} from '@/modules/auth/auth.repository';
+import { sendVerification, verificationDelivery } from '@/server/integrations/resend/verification';
+import { digest, hashPassword, matchesPassword, token } from '@/server/security/credentials';
+
+export const verificationSeconds = 15 * 60;
+
+export function localSignInEnabled() {
+  return (
+    process.env.NODE_ENV === 'development' &&
+    process.env.AUTH_DEV_AUTO_LOGIN === '1' &&
+    process.env.VERCEL !== '1'
+  );
+}
+
+export async function register(
+  email: string,
+  fullName: string,
+  password: string,
+  reference: string,
+) {
+  if (localSignInEnabled()) {
+    const user = await createLocalAccount(email, fullName, await hashPassword(password));
+    if (user)
+      return {
+        status: 'signed-in',
+        userId: user._id.toString(),
+        sessionVersion: user.sessionVersion,
+        localOnly: true,
+      } as const;
+    // A previous signup may be waiting for a code. Never replace its password.
+    const existing = await authenticate(email, password);
+    if (existing.status === 'signed-in') return existing;
+    return { status: 'duplicate' } as const;
+  }
+  const delivery = verificationDelivery();
+  const challenge = token();
+  const code = randomInt(10000000, 100000000).toString();
+  const saved = await saveRegistration(email, fullName, await hashPassword(password), {
+    digest: digest(challenge + ':' + code),
+    expiresAt: new Date(Date.now() + verificationSeconds * 1000),
+  });
+  if (saved) await sendVerification(email, code, reference);
+  // Give the same challenge format and public response even for existing accounts.
+  return { status: 'pending', challenge, delivery } as const;
+}
+
+export function verify(challenge: string, code: string) {
+  return consumeVerification(digest(challenge + ':' + code));
+}
+
+export async function authenticate(email: string, password: string) {
+  const user = await credentialsFor(email);
+  const matches = await matchesPassword(password, user?.passwordHash);
+  if (!matches || !user) return { status: 'invalid' } as const;
+  if (!user.verifiedAt && !localSignInEnabled()) return { status: 'unverified' } as const;
+  return {
+    status: 'signed-in',
+    localOnly: !user.verifiedAt,
+    userId: user._id.toString(),
+    sessionVersion: user.sessionVersion,
+  } as const;
+}
+
+export function sessionIdentity(userId: string, sessionVersion: number, localOnly: boolean) {
+  if (localOnly && !localSignInEnabled()) return null;
+  return findIdentity(userId, sessionVersion, localOnly);
+}

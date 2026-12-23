@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export function FamilyPlanning() {
   return (
     <section className="py-20 md:py-24 bg-primary-container text-on-primary">
@@ -34,12 +36,12 @@ export function FamilyPlanning() {
               </li>
             </ul>
             <div className="pt-4">
-              <a
+              <Link
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface text-primary-container text-label-lg hover:bg-surface-container-low transition-all duration-200 motion-safe:active:scale-95"
-                href="#final-cta"
+                href="/signup"
               >
                 Start planning together
-              </a>
+              </Link>
             </div>
           </div>
 
