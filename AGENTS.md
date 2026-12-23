@@ -19,6 +19,18 @@ unapproved proposals distinct from requirements. Incorporate the four API databa
 during the relevant feature phases. Preserve the design documents and embedded diagrams during
 unrelated work. Exclude `docs/` from automatic formatting.
 
+## Project status
+
+Read [Project status](docs/PROJECT_STATUS.md) before starting a major feature. Update it as part
+of the same change whenever a major feature starts, reaches a milestone or is completed.
+
+- Keep the current summary accurate and add new milestones at the top of the log. Update the
+  existing entry as work progresses and preserve earlier milestones.
+- Record the date, status, what works, how it was verified and any remaining limitations.
+  Link the commit or pull request when available.
+- Mark a feature complete only when its agreed scope has been verified. Distinguish previews
+  and sample data from working features. Skip routine fixes unless they change a feature's status.
+
 ## Architecture and ownership
 
 - Keep a single Next.js App Router application with React, strict TypeScript and Node.js.
