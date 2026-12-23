@@ -1,1 +1,126 @@
 @import 'tailwindcss' source('../');
+
+@theme {
+  --color-outline-variant: #c0c8c4;
+  --color-surface: #faf9f5;
+  --color-primary-fixed-dim: #a6cfc1;
+  --color-surface-container-high: #e9e8e4;
+  --color-on-tertiary-container: #bd9e6b;
+  --color-outline: #717975;
+  --color-surface-container: #efeeea;
+  --color-on-primary: #ffffff;
+  --color-on-surface: #1b1c1a;
+  --color-on-secondary: #ffffff;
+  --color-surface-container-low: #f4f4f0;
+  --color-primary-container: #173f35;
+  --color-tertiary-fixed: #ffdeab;
+  --color-primary-fixed: #c1ecdd;
+  --color-secondary-container: #b9eed6;
+  --color-on-tertiary-fixed: #271900;
+  --color-on-surface-variant: #414845;
+  --color-on-secondary-fixed-variant: #1d4f3e;
+  --color-primary: #002920;
+  --color-secondary: #376854;
+  --color-surface-container-lowest: #ffffff;
+  --color-on-secondary-fixed: #002116;
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+
+  --text-headline-md: 28px;
+  --text-headline-md--line-height: 34px;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-headline-md--font-weight: 400;
+
+  --text-headline-lg-mobile: 30px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
+  --text-headline-lg-mobile--font-weight: 400;
+
+  --text-display-lg-mobile: 36px;
+  --text-display-lg-mobile--line-height: 40px;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 400;
+
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.04em;
+  --text-label-sm--font-weight: 600;
+
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.01em;
+  --text-label-md--font-weight: 500;
+
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--font-weight: 600;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 22px;
+  --text-body-md--font-weight: 400;
+
+  --text-title-md: 18px;
+  --text-title-md--line-height: 26px;
+  --text-title-md--font-weight: 600;
+
+  --text-headline-lg: 40px;
+  --text-headline-lg--line-height: 44px;
+  --text-headline-lg--letter-spacing: -0.015em;
+  --text-headline-lg--font-weight: 400;
+
+  --shadow-ambient: 0 4px 20px -2px rgb(23 63 53 / 6%);
+  --shadow-dashboard: 0 20px 50px -12px rgb(23 63 53 / 12%), 0 4px 16px -4px rgb(23 63 53 / 5%);
+}
+
+@theme inline {
+  --font-display: var(--instrument-serif), serif;
+  --font-script: var(--great-vibes), cursive;
+}
+
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .home :where(section[id]) {
+    scroll-margin-top: 4.875rem;
+  }
+
+  .home button {
+    cursor: pointer;
+  }
+
+  .home .symbol {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    overflow: hidden;
+    font-family: var(--material-symbols);
+    font-size: 24px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    font-feature-settings: 'liga';
+    user-select: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home * {
+      transition-duration: 0s !important;
+    }
+  }
+}

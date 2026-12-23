@@ -1,8 +1,8 @@
 # Make My Marriage
 
-A shared wedding planner for Indian weddings. Phase 0 provides the Next.js App Router
-foundation and a single homepage that displays **Make My Marriage**. It runs without
-environment variables, database access or external service credentials.
+A shared wedding planner for Indian weddings. The public homepage includes an interactive
+dashboard preview with sample data. Sign-in and planning links stay on the homepage.
+It runs without environment variables, database access or external service credentials.
 
 ## Run locally
 
@@ -42,7 +42,8 @@ Keep `pnpm-lock.yaml` with dependency changes. Prettier skips `docs/` and genera
 ## Project layout
 
 - `src/app/layout.tsx` sets document metadata and imports the global CSS using the `@/` alias.
-- `src/app/page.tsx` renders the homepage at `/`.
+- `src/app/page.tsx` renders the homepage at `/` using `src/modules/home/components`.
+- `public/home` contains the wedding photos. Fonts and their licenses are in `src/styles/fonts`.
 - `src/styles/globals.css` loads Tailwind CSS and scopes its source scan to `src/`.
 - [AGENTS.md](AGENTS.md) describes the modular monolith, coding conventions and checks.
 - [Product requirements](docs/PRD.md), [system design](docs/SYSTEM_DESIGN.md),
