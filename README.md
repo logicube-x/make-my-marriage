@@ -2,7 +2,7 @@
 
 A shared wedding planner for Indian weddings. Visitors can explore the sample dashboard,
 create an account at `/signup`, sign in at `/login` and sign out from `/account` or the homepage.
-The public demo works without a database. Accounts and sessions use MongoDB.
+The public demo works without a database. Accounts, sessions and saved wedding setup use MongoDB.
 
 ## Run locally
 
@@ -69,6 +69,32 @@ with `GET /me`. For logout, fetch `GET /csrf?scope=TEAM` and send `data.token` i
 Run `pnpm test:auth` against the development server on port 3000 with either local mode enabled.
 It creates a random synthetic account and removes its user, sessions and test mail on exit.
 Rate limit counters expire automatically.
+
+## Save and resume wedding setup
+
+Run `pnpm db:wedding-indexes` once per database before allowing wedding creation. It creates
+the unique membership index on userId and the weddingId/role index. Restart the development
+server after changing Mongoose schemas so cached models pick up the new fields.
+
+From `/account`, choose **Start planning**. Completing Step 3, including skipping the template,
+saves setup. **Open dashboard** returns to the saved plan at `/onboarding`. Edits to details,
+date and tradition save there too. A stale edit is rejected. Reload to see the latest version.
+Entries before the first completed setup and unsaved edits stay on the page only.
+
+Skipping the details step while editing keeps the last saved details. You can update names
+on or after the wedding day if you keep the date and time zone unchanged.
+
+For verified accounts, one transaction creates the draft wedding and first membership and
+rotates the current session without extending its expiry. Other sessions for the account
+require a fresh sign-in. Local auto-login accounts store a private draft on the user record.
+It grants no membership and does not transfer to verified accounts. The dashboard still has
+placeholder planning tools. Selecting a tradition does not create functions or tasks yet.
+
+With the local server running on port 3000 and the development database configured, run
+`pnpm test:onboarding` to exercise isolated weddings, concurrent saves, session rotation
+and retention deadlines. For browser coverage, install Chromium once with
+`pnpm exec playwright install chromium` and run `pnpm test:onboarding:browser`.
+Both tests remove their temporary records on exit.
 
 ## Commands
 

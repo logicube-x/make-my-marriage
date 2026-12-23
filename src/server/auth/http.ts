@@ -2,6 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookieOptions, sessionName, sessionSeconds, startSession } from '@/server/auth/session';
+import { validOrigin } from '@/server/security/origin';
 import { limitAttempts } from '@/server/security/auth-limits';
 
 type Operation = 'register' | 'login' | 'logout' | 'verify' | 'me' | 'csrf';
@@ -38,17 +39,6 @@ export async function throttle(key: string, limit: number) {
   return response;
 }
 
-function validOrigin(request: NextRequest) {
-  const origin = request.headers.get('origin');
-  if (!origin || request.headers.get('sec-fetch-site') === 'cross-site') return false;
-  if (process.env.APP_ORIGIN) return origin === process.env.APP_ORIGIN;
-  return (
-    process.env.NODE_ENV === 'development' &&
-    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) &&
-    origin === 'http://' + request.headers.get('host')
-  );
-}
-
 type Handler = (
   req: NextRequest,
   body: Record<string, unknown>,
@@ -60,7 +50,8 @@ async function dispatch(req: NextRequest, op: Operation, handler: Handler, id: s
   if (op === 'csrf' ? params.size !== 1 || params.get('scope') !== 'TEAM' : params.size !== 0)
     return invalidInput();
   if (req.method === 'GET') return handler(req, {}, id);
-  if (!validOrigin(req)) return failure(403, 'ORIGIN_DENIED', 'Reload the page and try again.');
+  if (!validOrigin(req.headers))
+    return failure(403, 'ORIGIN_DENIED', 'Reload the page and try again.');
   if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type') ?? ''))
     return invalidInput();
   const reader = req.body?.getReader();

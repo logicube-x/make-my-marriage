@@ -1,0 +1,399 @@
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import type { Details, Tradition } from '@/modules/onboarding/onboarding.types';
+import { WeddingDetails } from '@/modules/onboarding/components/wedding-details';
+
+const navigation = [
+  ['dashboard', 'Overview'],
+  ['event', 'Events'],
+  ['check_circle', 'Tasks'],
+  ['payments', 'Expenses'],
+  ['storefront', 'Vendors'],
+  ['group', 'Guest Management'],
+  ['mail', 'Invitations'],
+  ['language', 'Wedding Website'],
+  ['photo_library', 'Photo Gallery'],
+  ['stream', 'Live Streaming'],
+  ['diversity_3', 'Team Members'],
+] as const;
+
+const emptyCards = [
+  ['event', 'No events planned yet.', 'Create your first event'],
+  ['check_circle', 'Your checklist starts here.', 'Add task'],
+  ['group', 'Bring your guests together.', 'Add guest family'],
+  ['photo_library', 'Your wedding memories will appear here.', 'Upload photos'],
+] as const;
+
+const upcoming = [
+  ['Create your first event', 'Create event'],
+  ['Invite a family member', 'Invite member'],
+  ['Add your first guest family', 'Add guest'],
+] as const;
+
+function Icon({ name }: { name: string }) {
+  if (name === 'stream') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-[21px] fill-none stroke-current"
+        strokeWidth="1.5"
+      >
+        <rect x="2" y="6" width="20" height="15" rx="2" />
+        <path d="M8 2l4 4 4-4M10 11v5l4-2.5Z" />
+      </svg>
+    );
+  }
+  return (
+    <span aria-hidden="true" className="symbol text-[21px]">
+      {name}
+    </span>
+  );
+}
+
+export function WorkspacePreview({
+  fullName,
+  details,
+  tradition,
+  onEdit,
+  onSaveDetails,
+  saving,
+  error,
+  clearError,
+}: {
+  fullName: string;
+  details: Details;
+  tradition: Tradition | null;
+  onEdit: (step: 2 | 3) => void;
+  onSaveDetails: (details: Details, close: () => void) => void;
+  saving: boolean;
+  error: string;
+  clearError: () => void;
+}) {
+  const [showChecklist, setShowChecklist] = useState(true);
+  const [editor, setEditor] = useState<'date' | 'details' | null>(null);
+  const [draft, setDraft] = useState(details);
+  const dialog = useRef<HTMLDialogElement>(null);
+  function editDetails(mode: 'date' | 'details') {
+    setDraft(details);
+    setEditor(mode);
+  }
+  useEffect(() => {
+    if (editor) dialog.current?.showModal();
+  }, [editor]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+  const names = [details.bride.trim(), details.groom.trim()].filter(Boolean);
+  const date =
+    details.date && !details.undecided
+      ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(
+          new Date(details.date + 'T00:00:00Z'),
+        )
+      : '';
+  const hasDetails = Boolean(names.length || date);
+  const completed = Number(hasDetails) + Number(Boolean(tradition));
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: details.timeZone,
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const wedding = names.join(' & ') || 'Your wedding';
+
+  return (
+    <div className="flex min-h-dvh text-body-md">
+      {editor && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="edit-details-heading"
+          onCancel={(event) => {
+            if (saving) event.preventDefault();
+          }}
+          onClose={() => {
+            clearError();
+            setEditor(null);
+          }}
+          className="fixed inset-0 m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] rounded-2xl bg-surface p-5 text-on-surface shadow-dashboard backdrop:bg-primary/40 sm:p-8"
+        >
+          <h2 id="edit-details-heading" className="mb-6 font-display text-headline-md text-primary">
+            {editor === 'date'
+              ? date
+                ? 'Edit wedding date'
+                : 'Set wedding date'
+              : 'Wedding details'}
+          </h2>
+          <fieldset disabled={saving} aria-busy={saving} className="min-w-0">
+            <WeddingDetails
+              dateOnly={editor === 'date'}
+              details={draft}
+              savedDetails={details}
+              onChange={setDraft}
+              onBack={() => dialog.current?.close()}
+              onSubmit={() => onSaveDetails(draft, () => dialog.current?.close())}
+            />
+            {saving && (
+              <p role="status" className="mt-3">
+                Saving changes…
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="mt-3 text-error">
+                {error}
+              </p>
+            )}
+          </fieldset>
+        </dialog>
+      )}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-outline-variant bg-white p-4 lg:flex">
+        <div className="flex items-center gap-2 p-1">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary-container font-display text-[22px] text-primary">
+            {names.map((name) => name[0]).join('&') || '♡'}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-display text-headline-md text-primary">{wedding}</p>
+            <p className="text-body-sm text-on-surface-variant">{date || 'Date not decided yet'}</p>
+          </div>
+        </div>
+        <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
+          {navigation.map(([icon, label], index) => (
+            <div
+              key={label}
+              aria-current={index === 0 ? 'page' : undefined}
+              className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
+            >
+              <Icon name={icon} /> {label}
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => editDetails('details')}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg p-2 hover:bg-surface-container-low"
+          >
+            <Icon name="settings" /> Wedding Settings
+          </button>
+        </nav>
+        <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">
+          Help &amp; Support
+        </Link>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-outline-variant bg-white px-5 py-4 shadow-sm sm:px-6">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-headline-sm font-bold tracking-tight outline-none"
+          >
+            Overview
+          </h1>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              popoverTarget="quick-add"
+              className="cursor-pointer rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white hover:bg-primary"
+            >
+              + Quick add
+            </button>
+            <div
+              id="quick-add"
+              popover="auto"
+              className="fixed inset-auto top-16 right-5 w-56 rounded-xl border border-outline-variant bg-white p-2 text-label-lg text-primary shadow-dashboard"
+            >
+              <button
+                type="button"
+                popoverTarget="quick-add"
+                popoverTargetAction="hide"
+                onClick={() => editDetails('details')}
+                className="block w-full cursor-pointer rounded-lg p-3 text-left hover:bg-primary-fixed/40"
+              >
+                Wedding details
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(3)}
+                className="block w-full cursor-pointer rounded-lg p-3 text-left hover:bg-primary-fixed/40"
+              >
+                Planning template
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-label="Notifications"
+              popoverTarget="notifications"
+              className="hidden size-9 cursor-pointer place-items-center rounded-full hover:bg-surface-container-low sm:grid"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-6 fill-none stroke-current"
+                strokeWidth="1.5"
+              >
+                <path d="M5 11a7 7 0 0 1 14 0v4l2 3H3l2-3zm5 9a2 2 0 0 0 4 0M12 2v2" />
+              </svg>
+            </button>
+            <p
+              id="notifications"
+              popover="auto"
+              className="fixed inset-auto top-16 right-5 rounded-xl border border-outline-variant bg-white p-5 text-body-md shadow-dashboard"
+            >
+              No notifications yet.
+            </p>
+            <Link
+              href="/account"
+              aria-label="My account"
+              className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
+            >
+              {fullName.slice(0, 1).toUpperCase()}
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto flex max-w-[1088px] flex-col gap-6 p-5 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="min-w-0 font-display text-headline-md break-words">
+              {greeting}, {fullName.split(' ')[0]}
+            </h2>
+            <button
+              type="button"
+              onClick={() => onEdit(2)}
+              className="cursor-pointer text-label-lg text-primary-container underline underline-offset-4"
+            >
+              Edit setup
+            </button>
+          </div>
+          <section className="flex flex-col items-start justify-between gap-6 rounded-xl bg-primary-container p-6 text-white shadow-sm sm:p-8 md:flex-row md:items-center">
+            <div className="min-w-0">
+              <h2 className="font-display text-headline-lg-mobile sm:text-headline-lg">
+                Your wedding journey begins here.
+              </h2>
+              <p className="mt-1 text-body-lg break-words text-primary-fixed-dim">
+                {names.length ? wedding + ' · ' : ''}
+                {date || 'Add your wedding date whenever you’re ready.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-label-lg text-primary hover:bg-primary-fixed"
+              onClick={() => editDetails('date')}
+            >
+              <Icon name="calendar_today" /> {date ? 'Edit wedding date' : 'Set wedding date'}
+            </button>
+          </section>
+          <p className="text-body-sm text-on-surface-variant">
+            <strong>Wedding setup saved.</strong> You can return to this dashboard from My account.
+            Planning tools are coming later.
+          </p>
+          {!showChecklist && (
+            <button
+              type="button"
+              onClick={() => setShowChecklist(true)}
+              className="cursor-pointer self-start text-label-lg text-primary hover:underline"
+            >
+              Show setup checklist
+            </button>
+          )}
+          {showChecklist && (
+            <section className="rounded-xl border border-outline-variant bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-headline-sm">Let’s start planning your wedding.</h2>
+                  <p className="mt-1 text-on-surface-variant">
+                    Start with what you know. You can fill in the rest whenever you’re ready.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="cursor-pointer rounded-lg px-2 py-1 text-label-lg text-on-surface-variant hover:bg-surface-container-low"
+                  onClick={() => setShowChecklist(false)}
+                >
+                  Skip for now
+                </button>
+              </div>
+              <p className="mt-6 text-label-md text-primary">{completed} of 5 completed</p>
+              <div className="mt-1 mb-6 h-2 overflow-hidden rounded-full bg-surface-container-high">
+                <div
+                  className="h-full rounded-full bg-primary-container"
+                  style={{ width: completed * 20 + '%' }}
+                />
+              </div>
+              <ul className="divide-y divide-outline-variant border-t border-outline-variant">
+                {(
+                  [
+                    [
+                      'Add your wedding details',
+                      hasDetails ? 'Edit wedding details' : 'Add details',
+                      hasDetails,
+                      2,
+                    ],
+                    [
+                      tradition ? tradition + ' Wedding' : 'Choose a planning template',
+                      tradition ? 'Change template' : 'Choose template',
+                      Boolean(tradition),
+                      3,
+                    ],
+                  ] as const
+                ).map(([label, action, done, step]) => (
+                  <li key={step} className="flex items-center justify-between gap-3 py-4">
+                    <span className="flex items-center gap-2">
+                      {done ? (
+                        <Icon name="check_circle" />
+                      ) : (
+                        <span className="size-5 shrink-0 rounded-full border border-outline" />
+                      )}
+                      <span className={done ? 'text-on-surface-variant line-through' : ''}>
+                        {label}
+                      </span>
+                      {done && <span className="sr-only"> (completed)</span>}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => (step === 2 ? editDetails('details') : onEdit(step))}
+                      className={`max-w-1/2 shrink-0 cursor-pointer rounded-xl px-2 py-1 text-primary hover:underline ${done ? 'bg-secondary-container text-label-md' : 'text-label-lg'}`}
+                    >
+                      {action}
+                    </button>
+                  </li>
+                ))}
+                {upcoming.map(([label, action]) => (
+                  <li key={label} className="flex items-center justify-between gap-3 py-4">
+                    <span className="flex items-center gap-2">
+                      <span className="size-5 shrink-0 rounded-full border border-outline" />
+                      {label}
+                    </span>
+                    <button
+                      disabled
+                      className="shrink-0 cursor-not-allowed px-2 py-1 text-label-lg text-outline"
+                    >
+                      {action}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="grid gap-6 md:grid-cols-2">
+            {emptyCards.map(([icon, label, action]) => (
+              <div
+                key={icon}
+                className="flex min-h-56 flex-col items-center justify-center gap-4 rounded-xl border border-outline-variant bg-white p-6 text-center"
+              >
+                <span className="grid size-12 place-items-center rounded-full bg-surface-container-low text-primary">
+                  <Icon name={icon} />
+                </span>
+                <h3 className="text-title-md">{label}</h3>
+                <button
+                  disabled
+                  className="cursor-not-allowed rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-outline"
+                >
+                  {action}
+                </button>
+              </div>
+            ))}
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+}

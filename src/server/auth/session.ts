@@ -1,8 +1,15 @@
 import 'server-only';
 import { timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { Schema, model, models, type Model, type InferSchemaType, type Types } from 'mongoose';
-import { sessionIdentity } from '@/modules/auth/auth.service';
+import mongoose, {
+  Schema,
+  model,
+  type ClientSession,
+  type Model,
+  type InferSchemaType,
+} from 'mongoose';
+import { currentMembership } from '@/modules/members/member.service';
+import { advanceSessionVersion, sessionIdentity } from '@/modules/auth/auth.service';
 import { connectMongoDB } from '@/server/mongodb';
 import { digest, token } from '@/server/security/credentials';
 
@@ -19,7 +26,7 @@ const sessionSchema = new Schema(
 );
 type SessionRecord = InferSchemaType<typeof sessionSchema>;
 const TeamSession: Model<SessionRecord> =
-  (models.TeamSession as Model<SessionRecord> | undefined) ??
+  (mongoose.models.TeamSession as Model<SessionRecord> | undefined) ??
   model<SessionRecord>('TeamSession', sessionSchema);
 
 export const sessionName = '__Host-mmm-team';
@@ -57,7 +64,7 @@ export async function startSession(
 
 export async function resolveSession(raw?: string) {
   if (!raw || !validToken.test(raw)) return null;
-  const db = await connectMongoDB();
+  await connectMongoDB();
   const session = await TeamSession.findOne({
     tokenDigest: digest(raw),
     grantId: null,
@@ -71,15 +78,38 @@ export async function resolveSession(raw?: string) {
     session.localOnly === true,
   );
   if (!user) return null;
-  if (session.localOnly) return { user, membership: null };
-  const member = await db
-    .collection<{ userId: Types.ObjectId; weddingId: Types.ObjectId; role: string }>('memberships')
-    .findOne(
-      { userId: session.userId, role: { $in: ['ADMIN', 'ORGANISER'] } },
-      { projection: { weddingId: 1, role: 1 } },
-    );
-  const membership = member ? { weddingId: member.weddingId.toString(), role: member.role } : null;
-  return { user, membership };
+  const localOnly = session.localOnly === true;
+  const membership = localOnly ? null : await currentMembership(user.id);
+  return {
+    user,
+    membership,
+    localOnly,
+    sessionVersion: session.sessionVersion,
+    tokenDigest: session.tokenDigest,
+  };
+}
+
+export type TeamAccount = NonNullable<Awaited<ReturnType<typeof resolveSession>>>;
+
+// Only the initiating browser receives the new privilege. Older sessions must sign in again.
+export async function rotateForMembership(account: TeamAccount, session: ClientSession) {
+  const { user, sessionVersion, tokenDigest } = account;
+  const value = token();
+  const rotated = await TeamSession.findOneAndUpdate(
+    {
+      userId: user.id,
+      tokenDigest,
+      sessionVersion,
+      grantId: null,
+      localOnly: { $ne: true },
+      expiresAt: { $gt: new Date() },
+    },
+    { $set: { tokenDigest: digest(value) }, $inc: { sessionVersion: 1 } },
+    { session, returnDocument: 'after' },
+  ).lean();
+  if (!rotated) throw new Error('Session changed during membership creation.');
+  await advanceSessionVersion(user.id, sessionVersion, session);
+  return { value, expires: rotated.expiresAt };
 }
 
 export async function currentAccount() {

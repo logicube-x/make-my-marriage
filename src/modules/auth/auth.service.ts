@@ -73,3 +73,9 @@ export function sessionIdentity(userId: string, sessionVersion: number, localOnl
   if (localOnly && !localSignInEnabled()) return null;
   return findIdentity(userId, sessionVersion, localOnly);
 }
+
+export {
+  advanceSessionVersion,
+  localDraftFor,
+  updateLocalDraft,
+} from '@/modules/auth/auth.repository';

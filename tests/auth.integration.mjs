@@ -114,6 +114,18 @@ test('MongoDB email registration, verification, login and revocation', async () 
     assert.equal(identity.user.email, email);
     assert.equal(identity.membership, null);
     assert.ok(!('passwordHash' in identity.user));
+    const account = await fetch(origin + '/account', { headers: { cookie: current } });
+    assert.match(await account.text(), /href="\/onboarding"/);
+    const onboarding = await fetch(origin + '/onboarding', {
+      headers: { cookie: current },
+      redirect: 'manual',
+    });
+    assert.equal(onboarding.status, 200);
+    assert.match(onboarding.headers.get('cache-control'), /no-store/);
+    const markup = await onboarding.text();
+    for (const role of ['BRIDE', 'GROOM', 'RELATIVE']) {
+      assert.match(markup, new RegExp(`<input[^>]*type="radio"[^>]*value="${role}"`));
+    }
     const session = await sessions.findOne({ userId: user._id });
     assert.ok(
       session.tokenDigest === createHash('sha256').update(current.split('=')[1]).digest('hex') &&
@@ -129,6 +141,12 @@ test('MongoDB email registration, verification, login and revocation', async () 
     assert.ok(logout.headers.get('set-cookie')?.includes('Max-Age=0'));
     assert.equal(await sessions.countDocuments({ userId: user._id }), 0);
     assert.equal((await read('me', current)).status, 401);
+    const signedOutOnboarding = await fetch(origin + '/onboarding', {
+      headers: { cookie: current },
+      redirect: 'manual',
+    });
+    assert.equal(signedOutOnboarding.status, 307);
+    assert.equal(signedOutOnboarding.headers.get('location'), '/login');
     const signedOutFooter = await homeFooter(current);
     assert.match(signedOutFooter, /href="\/login"[^>]*>Sign in</);
     assert.match(signedOutFooter, /href="\/signup"[^>]*>Start planning</);

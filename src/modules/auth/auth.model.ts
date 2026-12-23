@@ -1,5 +1,6 @@
 import 'server-only';
-import { Schema, model, models, type Model, type InferSchemaType } from 'mongoose';
+import { localDraftSchema } from '@/modules/onboarding/onboarding.model';
+import mongoose, { Schema, model, type Model, type InferSchemaType } from 'mongoose';
 
 const verificationSchema = new Schema(
   {
@@ -15,6 +16,7 @@ const userSchema = new Schema(
     emailKey: { type: String, trim: true, lowercase: true, required: true, maxLength: 254 },
     passwordHash: { type: String, required: true, select: false },
     sessionVersion: { type: Number, required: true, default: 0 },
+    localDraft: { type: localDraftSchema, select: false },
     verifiedAt: Date,
     verification: { type: verificationSchema, select: false },
   },
@@ -23,4 +25,4 @@ const userSchema = new Schema(
 
 type UserRecord = InferSchemaType<typeof userSchema>;
 export const User: Model<UserRecord> =
-  (models.User as Model<UserRecord> | undefined) ?? model<UserRecord>('User', userSchema);
+  (mongoose.models.User as Model<UserRecord> | undefined) ?? model<UserRecord>('User', userSchema);

@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { SessionSync } from '@/modules/auth/components/session-sync';
+import { OnboardingFlow } from '@/modules/onboarding/components/onboarding-flow';
+import { cookies } from 'next/headers';
+import { saveOnboarding } from '@/app/onboarding/actions';
+import { readSetup } from '@/modules/onboarding/onboarding.service';
+import { currentAccount, csrfToken, sessionName } from '@/server/auth/session';
+
+export const metadata: Metadata = { title: 'Wedding setup — Make My Marriage' };
+
+export default async function OnboardingPage() {
+  const account = await currentAccount();
+  if (!account) redirect('/login');
+  const saved = await readSetup(account);
+  if (account.membership && !saved)
+    return (
+      <main className="p-8" role="alert">
+        This wedding is unavailable.
+      </main>
+    );
+  const raw = (await cookies()).get(sessionName)?.value;
+  if (!raw) redirect('/login');
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-surface text-on-surface antialiased selection:bg-primary-fixed">
+      <SessionSync />
+      <OnboardingFlow
+        key={account.user.id}
+        fullName={account.user.fullName}
+        initial={saved}
+        saveAction={saveOnboarding.bind(null, csrfToken(raw))}
+      />
+    </div>
+  );
+}

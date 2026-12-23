@@ -2,14 +2,96 @@
 
 ## Current status
 
+Wedding onboarding through Step 4.4 is complete and verified locally. **Open dashboard**
+on the account page returns to the saved wedding at `/onboarding`. Verified accounts
+create a wedding and membership on completion. Local auto-login accounts save a private
+development draft. The dashboard still shows placeholders for planning tools.
+Generating functions and tasks from templates is pending.
+
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
 sessions. Open tabs update when the user signs in or out. Local signup signs users in
 immediately and shows a confirmation at `/account`. Production requires email verification.
 
 Live email delivery and deployed session cookies still need verification. Google sign-in,
-password recovery and the wedding workspace remain pending. The homepage demo uses sample data.
+password recovery and the remaining planning tools are pending. The homepage demo uses sample data.
 
 ## Milestone log
+
+### Onboarding stabilisation (Step 4.4)
+
+**Complete · Verified locally · 2026-12-23**
+
+Skipping wedding details during an edit preserves the saved names, date, time zone and
+retention deadlines. The form and server allow edits on or after the wedding day when the
+date and time zone stay unchanged. Contact and gallery deadlines use the offset at local
+midnight, including on daylight-saving transition days.
+
+Creating the first membership rotates the current session in the same MongoDB transaction
+and preserves its expiry. Other sessions for that account require a new sign-in.
+Local development drafts keep their existing session and have no membership.
+
+Formatting, lint, type checking, production build and both MongoDB integration suites passed.
+Regression checks covered rollback on revocation, rejection of old sessions, both Sydney
+clock changes and edits after the wedding. Chromium verified the new cookie, a second save
+without reloading, skipping details and wedding-day edits at phone and desktop widths.
+See the [test instructions](../README.md#save-and-resume-wedding-setup).
+
+Verification used the local server and development database. Existing deadlines recalculate
+on the next setup save. No existing records were migrated.
+
+### Save wedding setup and resume the dashboard
+
+**Verified locally · 2026-12-23**
+
+Completing Step 3 saves the creator, couple, optional date, time zone and selected or
+skipped tradition. The dashboard restores them on refresh and after signing in again.
+Verified accounts create a DRAFT wedding and its first membership in one transaction.
+The development database has the unique userId and weddingId/role membership indexes.
+Local auto-login saves a separate private draft on the user without assigning membership.
+The form uses a Next.js Server Action. No new public REST contract was introduced.
+
+Verified refresh, logout and login, date changes, Cancel, template removal and restoration,
+and a conflicting second tab in the in-app browser. The MongoDB onboarding test checked
+two independent verified weddings, scoped page reads, blank setup, simultaneous creation
+and edits, retries, local drafts and deletion blocking. Authentication integration, format,
+lint, type checking and production build passed. See the [setup guide](../README.md#save-and-resume-wedding-setup).
+
+Unsaved fields before completing setup remain in memory. Local drafts do not transfer
+to verified accounts. Deployment, invitations and generated events and tasks remain pending.
+
+### Wedding details, tradition selection and first-time dashboard
+
+**UI preview · 2026-12-23**
+
+Continue now opens wedding details from role selection. Names and date are optional.
+The date field checks for a future day in the selected time zone. Choosing **Date not
+decided yet** leaves the date out of the preview. Users can choose one of five
+traditions or skip the template. Back preserves input. The dashboard reflects the
+entered details and template. Date and detail edits open on the dashboard. Saving
+preserves the selected or skipped tradition. Cancel discards edits. Refresh resets the preview.
+Event, task, team, guest and photo actions remain unavailable.
+
+Checked all three new screens in Chromium at nine widths from 320 to 1440 pixels.
+Verified date errors, changing the time zone, all five selections, Back, Skip, editing
+from the dashboard, cancellation, tradition retention, refresh and cross-tab logout.
+Onboarding sent no API writes.
+The authentication integration test, formatting, lint, type checking and production
+build passed.
+
+### Wedding onboarding — role selection (Step 4.1)
+
+**UI preview · 2026-12-23**
+
+`/onboarding` follows the desktop, tablet and mobile Stitch designs. The first of three
+steps starts with no selection. Choosing bride, groom or family member enables Continue.
+This initial preview stopped at role selection. The next UI milestone connected it to
+wedding details.
+
+Checked the account link, keyboard navigation, touch selection, preview message, refresh
+and cross-tab logout in Chromium. Checked layouts at nine widths from 320 to 1440 pixels.
+The MongoDB authentication integration test covers signed-in access and redirecting a
+revoked session to login. The integration test, formatting, lint, type checking and
+production build passed.
 
 ### Authentication review and session updates across tabs
 
