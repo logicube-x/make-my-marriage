@@ -2,15 +2,27 @@
 
 ## Current status
 
-The homepage links to working email signup and login. MongoDB Atlas stores users and sessions.
-Local signup signs users in immediately and shows a confirmation at `/account`.
-Live email delivery, Google sign-in, password recovery and the wedding
-workspace remain pending. The homepage demo still uses sample data.
+Testing and code review are complete for email signup, login, logout and MongoDB Atlas
+sessions. Open tabs update when the user signs in or out. Local signup signs users in
+immediately and shows a confirmation at `/account`. Production requires email verification.
+
+Live email delivery and deployed session cookies still need verification. Google sign-in,
+password recovery and the wedding workspace remain pending. The homepage demo uses sample data.
 
 ## Milestone log
 
-The [authentication commit `09ee9ce`](https://github.com/logicube-x/make-my-marriage/commit/09ee9cebd444e986474cf55ca63e09b1e3cd0ae9)
-includes the account screens, MongoDB connection, session handling and local sign-in flow.
+### Authentication review and session updates across tabs
+
+**Testing and code review complete · 2026-12-23 · [`a007b55`](https://github.com/logicube-x/make-my-marriage/commit/a007b558fe689037bf07b85d7e8b13a971571236)**
+
+The homepage header and footer now reflect the same sign-in state. After signup or login,
+other open login tabs go to `/account`. Signing out returns open account tabs to `/login`
+and restores the homepage sign-in and planning links. Tabs recheck the session when they
+become visible or are restored from the browser cache.
+
+Verified signup, login and logout across three Chromium tabs with a temporary account.
+The MongoDB integration test passed, including the new footer checks before and after
+logout. Formatting, linting, type checking and the production build passed.
 
 ### Immediate sign-in during development
 
@@ -27,7 +39,7 @@ the development session and required email verification. Formatting, lint, types
 
 ### Email authentication and MongoDB sessions
 
-**Verified locally · 2026-12-23**
+**Verified locally · 2026-12-23 · [`09ee9ce`](https://github.com/logicube-x/make-my-marriage/commit/09ee9cebd444e986474cf55ca63e09b1e3cd0ae9)**
 
 Connected signup, verification, login, identity lookup, CSRF and logout through the REST
 endpoints in the API design. Applied the authentication indexes to the development database.
