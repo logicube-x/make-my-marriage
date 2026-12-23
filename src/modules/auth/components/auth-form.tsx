@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { AuthAlert, type AuthAlertState } from '@/modules/auth/components/auth-alert';
+import { notifySessionChange } from '@/modules/auth/components/session-sync';
 import { VerifyEmail } from '@/modules/auth/components/verify-email';
 
 type SharedState = 'idle' | 'loading' | 'network' | 'rate-limited';
@@ -74,6 +75,7 @@ export function AuthForm({ mode, initialState }: AuthFormProps) {
       });
       const result = await response.json();
       if (response.status === 200 && result.data?.authenticated) {
+        notifySessionChange();
         window.location.replace('/account');
         return;
       }

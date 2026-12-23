@@ -29,7 +29,7 @@ export function PlanningCallToAction() {
   );
 }
 
-export function HomeFooter() {
+export function HomeFooter({ signedIn }: { signedIn: boolean }) {
   return (
     <footer className="bg-surface-container-low text-on-surface-variant">
       <div className="max-w-7xl mx-auto px-6 py-14">
@@ -71,15 +71,20 @@ export function HomeFooter() {
                 </a>
               </li>
               <li>
-                <Link className="hover:text-primary transition-colors" href="/login">
-                  Sign in
+                <Link
+                  className="hover:text-primary transition-colors"
+                  href={signedIn ? '/account' : '/login'}
+                >
+                  {signedIn ? 'My account' : 'Sign in'}
                 </Link>
               </li>
-              <li>
-                <Link className="hover:text-primary transition-colors" href="/signup">
-                  Start planning
-                </Link>
-              </li>
+              {!signedIn && (
+                <li>
+                  <Link className="hover:text-primary transition-colors" href="/signup">
+                    Start planning
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
           <div className="md:col-span-2 space-y-2.5">

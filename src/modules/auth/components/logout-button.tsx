@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { notifySessionChange } from '@/modules/auth/components/session-sync';
 
 export function LogoutButton() {
   const [busy, setBusy] = useState(false);
@@ -22,6 +23,7 @@ export function LogoutButton() {
         });
         if (response.status !== 204 && response.status !== 401) throw new Error();
       }
+      notifySessionChange();
       window.location.replace('/');
     } catch {
       setError(true);

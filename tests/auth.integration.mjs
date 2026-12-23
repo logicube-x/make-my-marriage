@@ -19,6 +19,15 @@ const post = (route, body, cookie = '', extra = {}) =>
     body: JSON.stringify(body),
   });
 const read = (route, cookie) => fetch(url + route, { headers: { cookie } });
+
+async function homeFooter(cookie) {
+  const response = await fetch(origin, { headers: { cookie } });
+  assert.equal(response.status, 200);
+  const footer = (await response.text()).match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/);
+  assert.ok(footer);
+  return footer[1];
+}
+
 function cookieOf(response) {
   const value = response.headers.get('set-cookie');
   assert.ok(
@@ -94,6 +103,9 @@ test('MongoDB email registration, verification, login and revocation', async () 
     const old = cookieOf(first);
     const current = cookieOf(await post('login', credentials, old));
     assert.ok(current !== old);
+    const signedInFooter = await homeFooter(current);
+    assert.match(signedInFooter, /href="\/account"[^>]*>My account</);
+    assert.doesNotMatch(signedInFooter, /href="\/(login|signup)"/);
     assert.equal((await read('me', old)).status, 401);
     const me = await read('me', current);
     assert.equal(me.status, 200);
@@ -117,6 +129,10 @@ test('MongoDB email registration, verification, login and revocation', async () 
     assert.ok(logout.headers.get('set-cookie')?.includes('Max-Age=0'));
     assert.equal(await sessions.countDocuments({ userId: user._id }), 0);
     assert.equal((await read('me', current)).status, 401);
+    const signedOutFooter = await homeFooter(current);
+    assert.match(signedOutFooter, /href="\/login"[^>]*>Sign in</);
+    assert.match(signedOutFooter, /href="\/signup"[^>]*>Start planning</);
+    assert.doesNotMatch(signedOutFooter, /href="\/account"/);
     const expired = cookieOf(await post('login', credentials));
     await sessions.updateOne({ userId: user._id }, { $set: { expiresAt: new Date(0) } });
     assert.equal((await read('me', expired)).status, 401);

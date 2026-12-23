@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import Link from 'next/link';
+import { SessionSync } from '@/modules/auth/components/session-sync';
 import { currentAccount } from '@/server/auth/session';
 import { FamilyPlanning, HowItWorks } from '@/modules/home/components/family-planning';
 import { FrequentlyAskedQuestions } from '@/modules/home/components/frequently-asked-questions';
@@ -80,6 +81,7 @@ export default async function HomePage() {
       id="home"
       className={`home ${script.variable} bg-surface text-on-surface text-body-md antialiased selection:bg-secondary-container selection:text-on-secondary-fixed`}
     >
+      <SessionSync />
       <HomeHeader signedIn={!!account} />
       <main>
         <Hero />
@@ -94,7 +96,7 @@ export default async function HomePage() {
         <FrequentlyAskedQuestions />
         <PlanningCallToAction />
       </main>
-      <HomeFooter />
+      <HomeFooter signedIn={!!account} />
     </div>
   );
 }

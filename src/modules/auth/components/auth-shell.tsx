@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LoginBrandPanel, SignupBrandPanel } from '@/modules/auth/components/auth-brand-panel';
+import { SessionSync } from '@/modules/auth/components/session-sync';
 
 function GuestNote({ signup }: { signup: boolean }) {
   return (
@@ -43,6 +44,7 @@ export function AuthShell({
   const signup = mode === 'signup';
   return (
     <div className="flex min-h-dvh bg-surface text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-fixed">
+      <SessionSync authForm={mode !== 'account'} />
       {signup ? <SignupBrandPanel /> : <LoginBrandPanel />}
       <div
         className={`mx-auto flex w-full max-w-[390px] flex-col px-6 py-6 sm:max-w-3xl lg:w-1/2 lg:max-w-none ${signup ? 'lg:justify-between lg:p-14 xl:p-16' : 'lg:px-10 lg:py-8 xl:px-14 lg:[@media(max-height:784px)]:py-3'}`}
