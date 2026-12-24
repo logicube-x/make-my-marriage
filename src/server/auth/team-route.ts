@@ -89,6 +89,7 @@ async function parseJsonBody(req: NextRequest, maxBytes = 16384) {
 type RouteHandler = (context: {
   account: TeamAccount;
   body: Record<string, unknown>;
+  req: NextRequest;
   requestId: string;
 }) => Promise<NextResponse>;
 
@@ -111,16 +112,23 @@ export function teamRoute(routeTemplate: string, handler: RouteHandler) {
           response = jsonError(403, 'CSRF_DENIED', 'Reload the page and try again.');
         } else {
           let body: Record<string, unknown> = {};
-          if (isWrite) {
+          const needsJsonBody =
+            isWrite &&
+            !(
+              req.method === 'DELETE' &&
+              !req.headers.get('content-type') &&
+              (req.headers.get('content-length') === '0' || !req.headers.get('content-length'))
+            );
+          if (needsJsonBody) {
             const parsed = await parseJsonBody(req);
             if (!parsed.ok) {
               response = parsed.response;
             } else {
               body = parsed.body;
-              response = await handler({ account, body, requestId });
+              response = await handler({ account, body, req, requestId });
             }
           } else {
-            response = await handler({ account, body, requestId });
+            response = await handler({ account, body, req, requestId });
           }
         }
       }

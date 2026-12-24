@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { formatEventDate, formatEventTime, shortZoneLabel } from '@/modules/events/event-time';
 import type { EventSummary } from '@/modules/events/event.types';
+import type { TaskAlertsData } from '@/modules/tasks/task.types';
 import { useMemo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Details, Tradition, SavedWork } from '@/modules/onboarding/onboarding.types';
 import { weddingCountdown } from '@/modules/onboarding/wedding-countdown';
@@ -130,6 +131,7 @@ export function WorkspacePreview({
   tradition,
   work,
   upcomingEvents,
+  alerts,
   onEdit,
   onSaveDetails,
   saving,
@@ -142,6 +144,7 @@ export function WorkspacePreview({
   tradition: Tradition | null;
   work: SavedWork | undefined;
   upcomingEvents?: { events: EventSummary[]; timeZone: string } | null | undefined;
+  alerts?: TaskAlertsData | null | undefined;
   onEdit: (step: 2 | 3) => void;
   onSaveDetails: (details: Details, close: () => void) => void;
   saving: boolean;
@@ -241,10 +244,10 @@ export function WorkspacePreview({
         </div>
         <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
           {navigation.map(([icon, label], index) =>
-            label === 'Events' ? (
+            label === 'Events' || label === 'Tasks' ? (
               <Link
                 key={label}
-                href="/events"
+                href={label === 'Events' ? '/events' : '/tasks'}
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >
                 <Icon name={icon} /> {label}
@@ -316,6 +319,12 @@ export function WorkspacePreview({
               >
                 Manage events
               </Link>
+              <Link
+                href="/tasks"
+                className="block w-full rounded-lg p-3 text-left hover:bg-primary-fixed/40"
+              >
+                Manage tasks
+              </Link>
             </div>
             <button
               type="button"
@@ -360,6 +369,12 @@ export function WorkspacePreview({
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
               >
                 Events
+              </Link>
+              <Link
+                href="/tasks"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Tasks
               </Link>
               <button
                 type="button"
@@ -440,6 +455,57 @@ export function WorkspacePreview({
                               : ''}
                           </span>
                         )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          {alerts && (
+            <section
+              aria-labelledby="important-alerts-heading"
+              className="rounded-xl border border-outline-variant bg-white p-5 shadow-sm sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 id="important-alerts-heading" className="text-title-md text-primary">
+                    Important alerts
+                  </h2>
+                  {alerts.overdueTasks.length > 0 && (
+                    <span className="rounded-full bg-error-container px-2.5 py-0.5 text-label-sm text-on-error-container">
+                      {alerts.overdueTasks.length} overdue
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href="/tasks?status=PENDING"
+                  className="text-label-lg text-primary-container hover:underline"
+                >
+                  Open tasks →
+                </Link>
+              </div>
+              {alerts.overdueTasks.length === 0 ? (
+                <p className="mt-3 text-body-sm text-on-surface-variant">
+                  All clear — no overdue tasks right now.
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-outline-variant/60">
+                  {alerts.overdueTasks.slice(0, 5).map((task) => (
+                    <li key={task.id}>
+                      <Link
+                        href={task.eventId ? `/events/${task.eventId}` : '/tasks?status=PENDING'}
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:bg-surface-container-low/60"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-primary">{task.title}</p>
+                          <p className="text-body-sm text-on-surface-variant">
+                            {task.eventName ? `${task.eventName} · Overdue task` : 'Overdue task'}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-error-container px-2.5 py-0.5 text-label-sm text-on-error-container tabular-nums">
+                          Due {formatEventDate(task.dueOn)}
+                        </span>
                       </Link>
                     </li>
                   ))}

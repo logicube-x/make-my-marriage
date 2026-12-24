@@ -102,6 +102,7 @@ export function sessionIdentity(userId: string, sessionVersion: number, localOnl
 
 export {
   advanceSessionVersion,
+  findUserNames,
   localDraftFor,
   updateLocalDraft,
 } from '@/modules/auth/auth.repository';

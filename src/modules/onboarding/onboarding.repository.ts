@@ -10,6 +10,11 @@ export async function readWedding(weddingId: string) {
   return Wedding.findOne({ _id: weddingId, state: { $in: ['DRAFT', 'ACTIVE'] } }).lean();
 }
 
+export async function promoteWeddingToActive(weddingId: string) {
+  await connectMongoDB();
+  await Wedding.updateOne({ _id: weddingId, state: 'DRAFT' }, { $set: { state: 'ACTIVE' } });
+}
+
 export async function insertWedding(plan: Plan, deadlines: Deadlines, session: ClientSession) {
   const wedding = await new Wedding({ ...plan, ...deadlines }).save({ session });
   return wedding._id.toString();

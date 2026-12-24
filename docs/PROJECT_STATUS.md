@@ -2,23 +2,49 @@
 
 ## Current status
 
-Wedding onboarding through Step 4.4, the dashboard countdown (P1), template persistence
-(Step 5.2), Event Management (P4 / Step 5.3) and Dashboard Upcoming Events (P2) are verified
-locally. **Open dashboard** on the account page returns to `/onboarding`. Verified accounts
+Core planning is complete and verified locally: wedding onboarding through Step 4.4,
+dashboard countdown (`P1`), template persistence (Step 5.2), Event Management (`P4` /
+Step 5.3), Upcoming Events (`P2`), Task Management (`P5` / Step 5.4) and Important Alerts
+(`P3`). **Open dashboard** on the account page returns to `/onboarding`. Verified accounts
 create a wedding and membership on completion and manage functions under `/events` and
-`/events/[id]`, backed by `/api/v1/events`. Local auto-login accounts save a private
-development draft without a wedding membership. The countdown shows a live ticking timer
-using the saved wedding date and time zone. Important alerts (P3), individual task
-management (P5), guest invitations and remaining planning tools are pending.
+`/events/[id]` and checklist tasks under `/tasks`, backed by `/api/v1/events` and
+`/api/v1/tasks`. Completing a task when an event exists promotes the wedding from `DRAFT`
+to `ACTIVE`.
 
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
-sessions. Open tabs update when the user signs in or out. Local signup signs users in
-immediately and shows a confirmation at `/account`. Production requires email verification.
+sessions. Open tabs update when the user signs in or out. Local dev supports
+`AUTH_DEV_AUTO_VERIFY=1` for instant verified signups without `.auth-mail/` codes,
+`AUTH_DEV_AUTO_LOGIN=1` for private drafts or `AUTH_LOCAL_MAIL=1` for file-based code
+verification. Production always requires email verification.
 
 Live email delivery and deployed session cookies still need verification. Google sign-in,
-password recovery and the remaining planning tools are pending. The homepage demo uses sample data.
+password recovery, team invites (`W3`), guest invitations/RSVP (`I1–I5`), expenses (`F1`),
+vendors (`F2`), Wedding Day Mode (`F3`), website/stream/R2 photos (`G1–G4`) and daily cron
+cleanup are pending. The homepage demo uses sample data.
 
 ## Milestone log
+
+### Task management and important alerts (Step 5.4 / P3 & P5)
+
+**Complete · Verified locally · 2026-12-24**
+
+Verified weddings can create, edit, assign, filter, complete/reopen and delete tasks at
+`/tasks`, backed by `/api/v1/tasks` and `/api/v1/tasks/[id]`. Tasks can link to active
+events and team members within the same wedding. Completing or reopening updates
+`completedAt`; changing a due date sets `dueMode: MANUAL`, while clearing sets `NONE`.
+Wedding date edits still recalculate only pending `AUTO` tasks.
+
+`/events` displays real `pendingTaskCount` per function and `/events/[id]` shows linked
+tasks with inline completion toggles. The Overview dashboard (`/onboarding`) shows real
+**Important alerts (`P3`)** for overdue pending tasks and clears them immediately once
+completed. Completing a task alongside an active event promotes the wedding from `DRAFT`
+to `ACTIVE`.
+
+Consolidated `Task` into `src/modules/tasks/task.model.ts` (replacing
+`src/modules/onboarding/planning.model.ts`). Formatting, lint, strict type checking,
+production build, unit tests (10/10) and auth, onboarding, Events, Tasks and Chromium
+browser integration tests passed. Pending photo approvals and schedule-change alerts
+will join Important Alerts once Media and Invitations ship.
 
 ### Event management and upcoming events (Step 5.3 / P2 & P4)
 

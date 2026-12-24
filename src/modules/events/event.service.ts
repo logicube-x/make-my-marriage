@@ -23,9 +23,10 @@ import type {
   EventVenue,
 } from '@/modules/events/event.types';
 import { readWedding } from '@/modules/onboarding/onboarding.repository';
+import { countPendingTasksByEvent, findTasksForEvent } from '@/modules/tasks/task.repository';
 import type { TeamAccount } from '@/server/auth/session';
 
-function toSummary(event: StoredEvent): EventSummary {
+function toSummary(event: StoredEvent, pendingTaskCount = 0): EventSummary {
   return {
     id: event.id,
     name: event.name,
@@ -36,7 +37,7 @@ function toSummary(event: StoredEvent): EventSummary {
     ...(event.venue && { venue: event.venue }),
     status: event.status,
     rev: event.rev,
-    pendingTaskCount: 0,
+    pendingTaskCount,
     invitedCount: 0,
     attendingCount: 0,
     awaitingCount: 0,
@@ -83,12 +84,17 @@ export async function listEvents(account: TeamAccount): Promise<EventServiceResu
   const scope = await resolveWeddingScope(account);
   if (!scope.ok) return scope;
 
-  const events = await findActiveEvents(scope.weddingId);
+  const [events, pendingCounts] = await Promise.all([
+    findActiveEvents(scope.weddingId),
+    countPendingTasksByEvent(scope.weddingId),
+  ]);
   const dated = events
     .filter((item) => Boolean(item.localDate))
     .sort(compareDated)
-    .map(toSummary);
-  const undated = events.filter((item) => !item.localDate).map(toSummary);
+    .map((item) => toSummary(item, pendingCounts.get(item.id) ?? 0));
+  const undated = events
+    .filter((item) => !item.localDate)
+    .map((item) => toSummary(item, pendingCounts.get(item.id) ?? 0));
 
   return {
     ok: true,
@@ -132,19 +138,30 @@ export async function getEvent(
   const scope = await resolveWeddingScope(account);
   if (!scope.ok) return scope;
 
-  const event = await findActiveEventById(scope.weddingId, eventId);
+  const [event, linkedTasks] = await Promise.all([
+    findActiveEventById(scope.weddingId, eventId),
+    findTasksForEvent(scope.weddingId, eventId),
+  ]);
   if (!event) {
     return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Event not found.' };
   }
 
+  const pendingTaskCount = linkedTasks.filter((task) => task.status === 'PENDING').length;
+
   return {
     ok: true,
     data: {
-      event: toSummary(event),
+      event: toSummary(event, pendingTaskCount),
       timeZone: scope.timeZone,
       affectedCount: 0,
       rsvpSummary: { yes: 0, no: 0, pending: 0 },
-      tasks: [],
+      tasks: linkedTasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        status: task.status,
+        ...(task.dueOn && { dueOn: task.dueOn }),
+        dueMode: task.dueMode,
+      })),
     },
   };
 }

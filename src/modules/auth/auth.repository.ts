@@ -71,6 +71,15 @@ export async function findIdentity(userId: string, sessionVersion: number, local
   return { id: user._id.toString(), fullName: user.fullName, email: user.emailKey };
 }
 
+export async function findUserNames(userIds: string[]) {
+  if (!userIds.length) return new Map<string, string>();
+  await connectMongoDB();
+  const users = await User.find({ _id: { $in: userIds } })
+    .select('fullName')
+    .lean();
+  return new Map(users.map((user) => [user._id.toString(), user.fullName]));
+}
+
 export async function localDraftFor(userId: string) {
   await connectMongoDB();
   const user = await User.findOne({ _id: userId, verifiedAt: null }).select('localDraft').lean();

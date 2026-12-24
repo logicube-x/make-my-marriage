@@ -2,7 +2,7 @@ import 'server-only';
 import type { ClientSession } from 'mongoose';
 import { WeddingEvent } from '@/modules/events/event.model';
 import { insertEventNames } from '@/modules/events/event.repository';
-import { Task } from '@/modules/onboarding/planning.model';
+import { Task } from '@/modules/tasks/task.model';
 
 export async function readWork(weddingId: string, session?: ClientSession) {
   const events = await WeddingEvent.find({ weddingId, removedAt: null })

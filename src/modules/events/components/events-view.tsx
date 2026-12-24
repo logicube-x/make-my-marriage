@@ -12,7 +12,7 @@ import type { EventListData, EventSummary } from '@/modules/events/event.types';
 const navItems = [
   { icon: 'dashboard', label: 'Overview', href: '/onboarding', active: false },
   { icon: 'event', label: 'Events', href: '/events', active: true },
-  { icon: 'check_circle', label: 'Tasks', href: null, active: false },
+  { icon: 'check_circle', label: 'Tasks', href: '/tasks', active: false },
   { icon: 'payments', label: 'Expenses', href: null, active: false },
   { icon: 'storefront', label: 'Vendors', href: null, active: false },
   { icon: 'group', label: 'Guest Management', href: null, active: false },
@@ -324,17 +324,19 @@ export function EventsView({
                 Manage your schedule, venues, and function details in {timeZone}.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 text-label-md">
-              <span className="rounded-full border border-outline-variant bg-white px-3 py-1 text-primary">
-                {sorted.total} total
-              </span>
-              <span className="rounded-full bg-secondary-container/70 px-3 py-1 text-primary">
-                {sorted.dated.length} scheduled
-              </span>
-              <span className="rounded-full bg-tertiary-fixed/60 px-3 py-1 text-on-tertiary-fixed">
-                {sorted.undated.length} date to be confirmed
-              </span>
-            </div>
+            {!localOnly && (
+              <div className="flex flex-wrap gap-2 text-label-md">
+                <span className="rounded-full border border-outline-variant bg-white px-3 py-1 text-primary">
+                  {sorted.total} total
+                </span>
+                <span className="rounded-full bg-secondary-container/70 px-3 py-1 text-primary">
+                  {sorted.dated.length} scheduled
+                </span>
+                <span className="rounded-full bg-tertiary-fixed/60 px-3 py-1 text-on-tertiary-fixed">
+                  {sorted.undated.length} date to be confirmed
+                </span>
+              </div>
+            )}
           </div>
 
           {localOnly && (

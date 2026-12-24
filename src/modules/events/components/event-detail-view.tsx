@@ -253,33 +253,85 @@ export function EventDetailView({
             </section>
 
             <section className="rounded-2xl border border-outline-variant bg-white p-6">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-title-md text-primary">Related tasks</h2>
-                <span className="text-label-sm text-on-surface-variant">{tasks.length} linked</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-label-sm text-on-surface-variant">
+                    {tasks.length} linked
+                  </span>
+                  <Link
+                    href={`/tasks?eventId=${event.id}`}
+                    className="text-label-md text-primary-container hover:underline"
+                  >
+                    Manage tasks →
+                  </Link>
+                </div>
               </div>
               {tasks.length === 0 ? (
                 <p className="mt-3 text-body-sm text-on-surface-variant">
-                  No tasks linked to this function yet. Individual task linking arrives in the next
-                  milestone.
+                  No tasks linked to this function yet. Add one from Tasks to track preparation for{' '}
+                  {event.name}.
                 </p>
               ) : (
                 <ul className="mt-3 divide-y divide-outline-variant/60">
-                  {tasks.map((task) => (
-                    <li key={task.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <span
-                        className={
-                          task.status === 'COMPLETED'
-                            ? 'text-on-surface-variant line-through'
-                            : 'text-primary'
-                        }
-                      >
-                        {task.title}
-                      </span>
-                      {task.dueOn && (
-                        <span className="text-body-sm text-on-surface-variant">{task.dueOn}</span>
-                      )}
-                    </li>
-                  ))}
+                  {tasks.map((task) => {
+                    const done = task.status === 'COMPLETED';
+                    return (
+                      <li key={task.id} className="flex items-center justify-between gap-3 py-2.5">
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={done}
+                          onClick={async () => {
+                            try {
+                              const csrf = await teamCsrfToken();
+                              const response = await fetch(`/api/v1/tasks/${task.id}`, {
+                                method: 'PATCH',
+                                headers: {
+                                  'content-type': 'application/json',
+                                  'x-csrf-token': csrf,
+                                },
+                                body: JSON.stringify({
+                                  status: done ? 'PENDING' : 'COMPLETED',
+                                }),
+                              });
+                              if (!response.ok) {
+                                setError('Could not update task status.');
+                                return;
+                              }
+                              await refreshEvent();
+                            } catch {
+                              setError('Connection failed while updating task.');
+                            }
+                          }}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`grid size-5 shrink-0 place-items-center rounded border ${
+                              done
+                                ? 'border-primary-container bg-primary-container text-white'
+                                : 'border-outline bg-white'
+                            }`}
+                          >
+                            {done && <span className="symbol text-[14px]">check</span>}
+                          </span>
+                          <span
+                            className={`truncate ${
+                              done ? 'text-on-surface-variant line-through' : 'text-primary'
+                            }`}
+                          >
+                            {task.title}
+                          </span>
+                        </button>
+                        {task.dueOn && (
+                          <span className="shrink-0 text-body-sm text-on-surface-variant">
+                            {formatEventDate(task.dueOn)}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>

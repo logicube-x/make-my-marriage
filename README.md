@@ -129,6 +129,18 @@ Run `pnpm test:events` for date/time and schema unit tests without a database, a
 `pnpm test:events:integration` against the running local server and development database to
 verify CRUD, cross-wedding isolation, revision conflicts and live-day guards.
 
+## Manage wedding tasks and alerts
+
+Verified weddings manage checklist tasks at `/tasks`, backed by `/api/v1/tasks` (`GET`,
+`POST`) and `/api/v1/tasks/[id]` (`PATCH`, `DELETE`). Tasks support optional links to active
+events and team members, status/event/assignee filters, completion/reopening and `AUTO`,
+`MANUAL` or `NONE` due-date modes. Moving the wedding date shifts only pending `AUTO` tasks.
+
+Event lists display real pending task counts, `/events/[id]` shows linked tasks with inline
+checkboxes and the Overview dashboard (`/onboarding`) shows overdue pending tasks in
+**Important alerts (`P3`)**. Run `pnpm test:tasks` for unit tests and
+`pnpm test:tasks:integration` against the running local server and development database.
+
 ## Commands
 
 Use the npm runner prefix above for any command if pnpm is unavailable on your PATH.
