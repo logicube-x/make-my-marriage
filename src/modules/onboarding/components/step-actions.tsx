@@ -23,7 +23,7 @@ export function StepActions({
         disabled={disabled}
         className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary-container px-6 py-3 text-on-primary shadow-sm enabled:hover:bg-primary disabled:cursor-not-allowed disabled:bg-[#e3e2df] disabled:text-on-surface-variant max-sm:order-first max-sm:col-span-2 sm:justify-self-end ${finalStep ? 'max-sm:min-h-12' : 'max-lg:min-h-12 sm:max-lg:w-full'}`}
       >
-        {finalStep ? 'Continue to dashboard' : 'Continue'} <span aria-hidden="true">→</span>
+        {finalStep ? 'Review suggestions' : 'Continue'} <span aria-hidden="true">→</span>
       </button>
       <button
         type="button"
@@ -31,7 +31,7 @@ export function StepActions({
         className={`min-h-11 cursor-pointer justify-self-end text-on-surface-variant hover:text-primary sm:col-span-2 sm:justify-self-center ${finalStep ? 'sm:text-body-sm sm:underline sm:decoration-outline-variant sm:underline-offset-4' : 'lg:text-label-md'}`}
       >
         Skip for now
-        {finalStep && <span className="hidden lg:inline"> — start with a blank workspace</span>}
+        {finalStep && <span className="hidden lg:inline"> — skip template</span>}
       </button>
     </div>
   );

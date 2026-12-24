@@ -1,7 +1,10 @@
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import type { Details, Tradition } from '@/modules/onboarding/onboarding.types';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Details, Tradition, SavedWork } from '@/modules/onboarding/onboarding.types';
+import { weddingCountdown } from '@/modules/onboarding/wedding-countdown';
 import { WeddingDetails } from '@/modules/onboarding/components/wedding-details';
+
+const dueDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' });
 
 const navigation = [
   ['dashboard', 'Overview'],
@@ -51,10 +54,33 @@ function Icon({ name }: { name: string }) {
   );
 }
 
+function currentMinute() {
+  return Math.floor(Date.now() / 60_000) * 60_000;
+}
+
+function subscribeToClock(refresh: () => void) {
+  let timer: number;
+  function schedule() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(schedule, 60_000 - (Date.now() % 60_000));
+    refresh();
+  }
+  schedule();
+  document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('pageshow', schedule);
+  return () => {
+    window.clearTimeout(timer);
+    document.removeEventListener('visibilitychange', schedule);
+    window.removeEventListener('pageshow', schedule);
+  };
+}
+
 export function WorkspacePreview({
   fullName,
+  initialTime,
   details,
   tradition,
+  work,
   onEdit,
   onSaveDetails,
   saving,
@@ -62,8 +88,10 @@ export function WorkspacePreview({
   clearError,
 }: {
   fullName: string;
+  initialTime: number;
   details: Details;
   tradition: Tradition | null;
+  work: SavedWork | undefined;
   onEdit: (step: 2 | 3) => void;
   onSaveDetails: (details: Details, close: () => void) => void;
   saving: boolean;
@@ -86,6 +114,8 @@ export function WorkspacePreview({
     heading.current?.focus({ preventScroll: true });
   }, []);
   const names = [details.bride.trim(), details.groom.trim()].filter(Boolean);
+  const now = useSyncExternalStore(subscribeToClock, currentMinute, () => initialTime);
+  const countdown = weddingCountdown(details, now);
   const date =
     details.date && !details.undecided
       ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(
@@ -93,13 +123,14 @@ export function WorkspacePreview({
         )
       : '';
   const hasDetails = Boolean(names.length || date);
-  const completed = Number(hasDetails) + Number(Boolean(tradition));
+  const hasEvents = Boolean(work?.functions.length);
+  const completed = Number(hasDetails) + Number(Boolean(tradition)) + Number(hasEvents);
   const hour = Number(
     new Intl.DateTimeFormat('en-GB', {
       timeZone: details.timeZone,
       hour: '2-digit',
       hourCycle: 'h23',
-    }).format(new Date()),
+    }).format(now),
   );
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const wedding = names.join(' & ') || 'Your wedding';
@@ -263,28 +294,102 @@ export function WorkspacePreview({
               Edit setup
             </button>
           </div>
-          <section className="flex flex-col items-start justify-between gap-6 rounded-xl bg-primary-container p-6 text-white shadow-sm sm:p-8 md:flex-row md:items-center">
-            <div className="min-w-0">
-              <h2 className="font-display text-headline-lg-mobile sm:text-headline-lg">
-                Your wedding journey begins here.
-              </h2>
-              <p className="mt-1 text-body-lg break-words text-primary-fixed-dim">
-                {names.length ? wedding + ' · ' : ''}
-                {date || 'Add your wedding date whenever you’re ready.'}
+          <section
+            aria-label="Wedding countdown"
+            className="flex flex-wrap items-start justify-between gap-4 rounded-xl bg-primary-container p-5 text-white shadow-sm sm:items-center sm:p-6 lg:min-h-[180px] lg:rounded-[20px] lg:px-8"
+          >
+            <div className="min-w-0 flex-[1_1_8rem]">
+              <p className="mb-2 w-fit rounded-full bg-secondary px-2.5 py-1 text-label-sm sm:bg-transparent sm:p-0 sm:tracking-widest sm:text-primary-fixed-dim sm:uppercase">
+                Wedding countdown
               </p>
+              <h2 className="font-display text-headline-lg-mobile break-words sm:text-headline-md lg:text-headline-lg">
+                {wedding}
+              </h2>
+              <p className="mt-1 flex items-center gap-1.5 text-body-sm text-primary-fixed sm:text-body-md">
+                <Icon name="calendar_today" />
+                {date ? <time dateTime={details.date}>{date}</time> : countdown}
+              </p>
+              <button
+                type="button"
+                className="mt-3 min-h-10 cursor-pointer rounded-lg border border-primary-fixed-dim/60 px-3.5 py-1.5 text-label-md hover:bg-primary"
+                onClick={() => editDetails('date')}
+              >
+                {date ? 'Edit wedding date' : 'Set wedding date'}
+              </button>
             </div>
-            <button
-              type="button"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-label-lg text-primary hover:bg-primary-fixed"
-              onClick={() => editDetails('date')}
-            >
-              <Icon name="calendar_today" /> {date ? 'Edit wedding date' : 'Set wedding date'}
-            </button>
+            {date && (
+              <div
+                role="status"
+                className="ml-auto rounded-xl bg-white/10 px-3.5 py-2.5 text-center sm:px-6 sm:py-4 lg:bg-transparent lg:p-0 lg:text-right"
+              >
+                {typeof countdown === 'number' ? (
+                  <>
+                    <span className="block font-display text-headline-md leading-none tabular-nums sm:text-headline-lg sm:max-lg:text-tertiary-fixed lg:text-display-lg">
+                      {countdown}
+                    </span>{' '}
+                    <span className="mt-1 block text-label-sm text-primary-fixed sm:text-label-lg lg:text-primary-fixed-dim">
+                      {countdown === 1 ? 'Day to go' : 'Days to go'}
+                    </span>
+                  </>
+                ) : (
+                  <span className="font-display text-headline-md lg:text-headline-lg">
+                    {countdown}
+                  </span>
+                )}
+              </div>
+            )}
           </section>
           <p className="text-body-sm text-on-surface-variant">
             <strong>Wedding setup saved.</strong> You can return to this dashboard from My account.
-            Planning tools are coming later.
           </p>
+          {work && (
+            <details className="rounded-xl border border-outline-variant bg-white p-5 text-body-md">
+              <summary className="cursor-pointer text-label-lg text-primary">
+                Saved plan · {work.functions.length}{' '}
+                {work.functions.length === 1 ? 'function' : 'functions'} · {work.tasks.length} tasks
+              </summary>
+              <div className="mt-4 border-t border-outline-variant/50 pt-4">
+                <h3 className="text-label-lg">Functions</h3>
+                {work.functions.length ? (
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {work.functions.map((name, index) => (
+                      <li
+                        className="max-w-full rounded-xl bg-primary-fixed/40 px-3 py-1.5 text-body-sm text-primary [overflow-wrap:anywhere]"
+                        key={index}
+                      >
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-body-sm text-on-surface-variant">No functions selected</p>
+                )}
+                {work.tasks.length > 0 && (
+                  <>
+                    <h3 className="mt-5 text-label-lg">Planning checklist</h3>
+                    <ul className="divide-y divide-outline-variant/50">
+                      {work.tasks.map((task, index) => (
+                        <li
+                          key={index}
+                          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5"
+                        >
+                          <span>{task.title}</span>
+                          {task.dueOn && (
+                            <time
+                              className="text-body-sm text-on-surface-variant"
+                              dateTime={task.dueOn}
+                            >
+                              Due {dueDate.format(new Date(task.dueOn + 'T00:00:00Z'))}
+                            </time>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            </details>
+          )}
           {!showChecklist && (
             <button
               type="button"
@@ -356,7 +461,14 @@ export function WorkspacePreview({
                     </button>
                   </li>
                 ))}
-                {upcoming.map(([label, action]) => (
+                {hasEvents && (
+                  <li className="flex items-center gap-2 py-4 text-on-surface-variant">
+                    <Icon name="check_circle" />
+                    <span className="line-through">Create your first event</span>
+                    <span className="sr-only"> (completed)</span>
+                  </li>
+                )}
+                {upcoming.slice(hasEvents ? 1 : 0).map(([label, action]) => (
                   <li key={label} className="flex items-center justify-between gap-3 py-4">
                     <span className="flex items-center gap-2">
                       <span className="size-5 shrink-0 rounded-full border border-outline" />
@@ -374,23 +486,31 @@ export function WorkspacePreview({
             </section>
           )}
           <section className="grid gap-6 md:grid-cols-2">
-            {emptyCards.map(([icon, label, action]) => (
-              <div
-                key={icon}
-                className="flex min-h-56 flex-col items-center justify-center gap-4 rounded-xl border border-outline-variant bg-white p-6 text-center"
-              >
-                <span className="grid size-12 place-items-center rounded-full bg-surface-container-low text-primary">
-                  <Icon name={icon} />
-                </span>
-                <h3 className="text-title-md">{label}</h3>
-                <button
-                  disabled
-                  className="cursor-not-allowed rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-outline"
+            {emptyCards
+              .filter(
+                ([icon]) =>
+                  !(
+                    (icon === 'event' && hasEvents) ||
+                    (icon === 'check_circle' && work?.tasks.length)
+                  ),
+              )
+              .map(([icon, label, action]) => (
+                <div
+                  key={icon}
+                  className="flex min-h-56 flex-col items-center justify-center gap-4 rounded-xl border border-outline-variant bg-white p-6 text-center"
                 >
-                  {action}
-                </button>
-              </div>
-            ))}
+                  <span className="grid size-12 place-items-center rounded-full bg-surface-container-low text-primary">
+                    <Icon name={icon} />
+                  </span>
+                  <h3 className="text-title-md">{label}</h3>
+                  <button
+                    disabled
+                    className="cursor-not-allowed rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-outline"
+                  >
+                    {action}
+                  </button>
+                </div>
+              ))}
           </section>
         </main>
       </div>

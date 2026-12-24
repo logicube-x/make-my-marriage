@@ -22,13 +22,14 @@ export async function updateWedding(
   deadlines: Deadlines,
   session: ClientSession,
 ) {
-  const { couple, weddingDate, timeZone, undecided, tradition } = plan;
+  const { couple, weddingDate, timeZone, undecided, selection, tradition } = plan;
   const result = await Wedding.updateOne(
     { _id: weddingId, state: { $in: ['DRAFT', 'ACTIVE'] }, rev },
     {
-      $set: { couple, timeZone, undecided, weddingDate, tradition, ...deadlines },
+      $set: { couple, timeZone, undecided, weddingDate, selection, tradition, ...deadlines },
       $unset: {
         ...(!weddingDate && { weddingDate: 1, contactsEndAt: 1, galleryEndAt: 1 }),
+        ...(!selection && { selection: 1 }),
         ...(!tradition && { tradition: 1 }),
       },
       $inc: { rev: 1 },

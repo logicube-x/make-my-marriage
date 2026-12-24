@@ -30,7 +30,25 @@ function validName(value: unknown): value is string {
 }
 
 export function setupSchema(input: unknown): Setup | null {
-  if (!fields(input, ['creator', 'details', 'tradition'])) return null;
+  const keys = ['creator', 'details', 'tradition'];
+  if (!fields(input, keys) && !fields(input, [...keys, 'selection'])) return null;
+  let selection: Setup['selection'];
+  if (Object.hasOwn(input, 'selection')) {
+    if (!input.tradition || !fields(input.selection, ['functions', 'checklist'])) return null;
+    const { functions, checklist } = input.selection;
+    if (!Array.isArray(functions) || functions.length > 50 || typeof checklist !== 'boolean')
+      return null;
+    const names: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of functions) {
+      if (!validName(raw)) return null;
+      const name = raw.trim().replace(/\s+/g, ' ');
+      if (!name || seen.has(name.toLowerCase())) return null;
+      seen.add(name.toLowerCase());
+      names.push(name);
+    }
+    selection = { functions: names, checklist };
+  }
   const creator = creators.find((role) => role === input.creator);
   const tradition = traditions.find((choice) => choice === input.tradition);
   if (!creator || (!tradition && input.tradition !== null)) return null;
@@ -54,6 +72,7 @@ export function setupSchema(input: unknown): Setup | null {
   }
   return {
     creator,
+    ...(selection && { selection }),
     tradition: tradition ?? null,
     details: {
       bride: bride.trim(),

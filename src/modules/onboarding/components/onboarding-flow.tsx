@@ -9,12 +9,20 @@ import { WorkspacePreview } from '@/modules/onboarding/components/workspace-prev
 import {
   emptyDetails,
   type Details,
+  type Selection,
   type SaveAction,
   type SavedSetup,
   type Tradition,
   type PlanningRole,
 } from '@/modules/onboarding/onboarding.types';
 import { TraditionSelection } from '@/modules/onboarding/components/tradition-selection';
+import { TemplateSuggestions } from '@/modules/onboarding/components/template-suggestions';
+import {
+  defaultSuggestions,
+  selectedFunctions,
+  weddingTemplates,
+  type SuggestionDraft,
+} from '@/modules/onboarding/wedding-templates';
 
 // Keep the setup state above the boundary so recovery never needs a page reload.
 const PreviewBoundary = catchError(({ onBack }: { onBack: () => void }, { reset }) => (
@@ -69,7 +77,7 @@ const steps = {
 
 type Step = keyof typeof steps;
 
-function StepHeader({ step }: { step: Step }) {
+function StepHeader({ step, reviewing = false }: { step: Step; reviewing?: boolean }) {
   return (
     <header
       className={`mx-auto flex w-full items-center justify-between gap-3 px-6 sm:py-6 lg:max-w-7xl lg:px-8 ${
@@ -82,10 +90,10 @@ function StepHeader({ step }: { step: Step }) {
     >
       <Link
         href="/"
-        className={`flex items-center gap-2.5 font-display tracking-tight text-primary sm:gap-3 sm:text-headline-md ${step === 1 ? 'text-headline-md max-[360px]:text-[23px]' : 'text-[18px] max-[360px]:gap-1.5'}`}
+        className={`flex items-center gap-2.5 font-display tracking-tight text-primary sm:gap-3 sm:text-headline-md ${step === 1 || reviewing ? 'text-headline-md max-[360px]:text-[23px]' : 'text-[18px] max-[360px]:gap-1.5'}`}
       >
         <span
-          className={`size-8 shrink-0 place-items-center rounded-lg bg-primary-container text-on-primary sm:size-9 lg:grid ${step === 1 ? 'hidden' : step === 3 ? 'grid sm:hidden' : 'grid'}`}
+          className={`size-8 shrink-0 place-items-center rounded-lg bg-primary-container text-on-primary sm:size-9 lg:grid ${step === 1 || reviewing ? 'hidden' : step === 3 ? 'grid sm:hidden' : 'grid'}`}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-current">
             <path d="M12 21 3.7 12.8C-1.7 7.2 5.4-.8 12 5.3 18.6-.8 25.7 7.2 20.3 12.8Z" />
@@ -93,11 +101,13 @@ function StepHeader({ step }: { step: Step }) {
         </span>
         Make My Marriage
       </Link>
-      <div className="flex shrink-0 flex-col items-end gap-1.5 text-label-md text-on-surface-variant sm:gap-2">
-        Step {step} of 3
+      <div
+        className={`flex shrink-0 text-label-md text-on-surface-variant ${reviewing ? 'items-center gap-3 max-sm:rounded-full max-sm:border max-sm:border-outline-variant/60 max-sm:bg-surface-container-low max-sm:px-3 max-sm:py-1' : 'flex-col items-end gap-1.5 sm:gap-2'}`}
+      >
+        {reviewing ? 'Final step' : `Step ${step} of 3`}
         <div
           aria-hidden="true"
-          className={`flex gap-1.5 ${step === 3 ? 'w-[68px] sm:w-24' : 'w-[84px] sm:w-[108px] lg:w-36'}`}
+          className={`flex gap-1.5 ${reviewing ? 'hidden w-[84px] lg:flex' : step === 3 ? 'w-[68px] sm:w-24' : 'w-[84px] sm:w-[108px] lg:w-36'}`}
         >
           {[1, 2, 3].map((index) => (
             <span
@@ -113,15 +123,33 @@ function StepHeader({ step }: { step: Step }) {
 
 export function OnboardingFlow({
   fullName,
+  initialTime,
   initial,
   saveAction,
 }: {
   fullName: string;
+  initialTime: number;
   initial: SavedSetup | null;
   saveAction: SaveAction;
 }) {
   const [saved, setSaved] = useState(initial);
-  const [step, setStep] = useState<Step | 'preview'>(initial ? 'preview' : 1);
+  const [step, setStep] = useState<Step | { review: Tradition } | 'preview'>(
+    initial ? 'preview' : 1,
+  );
+
+  const [drafts, setDrafts] = useState<Partial<Record<Tradition, SuggestionDraft>>>(() => {
+    if (!initial?.tradition || !initial.selection) return {};
+    const names: string[] = weddingTemplates[initial.tradition].functions.map((item) => item.name);
+    const { functions, checklist } = initial.selection;
+    return {
+      [initial.tradition]: {
+        checklist,
+        input: null,
+        custom: functions.filter((name) => !names.includes(name)),
+        omitted: names.filter((name) => !functions.includes(name)),
+      },
+    };
+  });
   const [role, setRole] = useState<PlanningRole | null>(initial?.creator ?? null);
   const [details, setDetails] = useState(initial?.details ?? emptyDetails);
   const [skipDetails, setSkipDetails] = useState(false);
@@ -130,13 +158,18 @@ export function OnboardingFlow({
   const [error, setError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
 
-  function save(next: Details, choice: Tradition | null, onSuccess?: () => void) {
+  function save(
+    next: Details,
+    choice: Tradition | null,
+    onSuccess?: () => void,
+    selection?: Selection,
+  ) {
     if (!role || saving) return;
     setError('');
     startSaving(async () => {
       try {
         const result = await saveAction(
-          { creator: role, details: next, tradition: choice },
+          { creator: role, details: next, tradition: choice, ...(selection && { selection }) },
           saved?.rev ?? null,
         );
         if ('error' in result) {
@@ -174,8 +207,10 @@ export function OnboardingFlow({
       <PreviewBoundary onBack={() => setStep(3)}>
         <WorkspacePreview
           fullName={fullName}
+          initialTime={initialTime}
           details={details}
           tradition={tradition}
+          work={saved?.work}
           onEdit={setStep}
           saving={saving}
           error={error}
@@ -186,6 +221,51 @@ export function OnboardingFlow({
     );
   }
 
+  const planDetails = skipDetails ? (saved?.details ?? emptyDetails) : details;
+  if (typeof step === 'object') {
+    const tradition = step.review;
+    const draft = drafts[tradition] ?? defaultSuggestions;
+    return (
+      <>
+        <StepHeader step={3} reviewing />
+        <main className="mx-auto w-full max-w-[680px] px-6 pt-6 pb-16">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="font-display text-headline-lg-mobile text-primary outline-none sm:text-headline-lg"
+          >
+            Let’s plan your celebrations
+          </h1>
+          {!planDetails.date && (
+            <p className="mt-3 text-body-sm text-on-surface-variant">
+              Don’t have your wedding date yet? You can add it later.
+            </p>
+          )}
+          <TemplateSuggestions
+            tradition={tradition}
+            draft={draft}
+            onChange={(draft) => setDrafts({ ...drafts, [tradition]: draft })}
+            onBack={() => {
+              setError('');
+              setStep(3);
+            }}
+            onFinish={(blank) =>
+              save(
+                planDetails,
+                blank ? null : tradition,
+                undefined,
+                blank
+                  ? undefined
+                  : { functions: selectedFunctions(tradition, draft), checklist: draft.checklist },
+              )
+            }
+            saving={saving}
+            error={error}
+          />
+        </main>
+      </>
+    );
+  }
   const { title, description, layout, intro } = steps[step];
   return (
     <>
@@ -233,9 +313,11 @@ export function OnboardingFlow({
                 setError('');
                 setStep(2);
               }}
-              onFinish={(choice) =>
-                save(skipDetails ? (saved?.details ?? emptyDetails) : details, choice)
-              }
+              onFinish={(choice) => {
+                setError('');
+                if (choice) setStep({ review: choice });
+                else save(planDetails, null);
+              }}
             />
             {saving && (
               <p role="status" className="mt-3 text-center">

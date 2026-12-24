@@ -6,11 +6,16 @@ try {
   const members = connection.collection('memberships');
   await members.createIndex({ userId: 1 }, { unique: true });
   await members.createIndex({ weddingId: 1, role: 1 });
-  console.log('Wedding membership indexes ready.');
-} catch {
-  console.error(
-    'Could not create membership indexes. Check access, duplicate memberships and existing indexes.',
+  await connection.collection('events').createIndex({ weddingId: 1, startsAt: 1, _id: 1 });
+  const tasks = connection.collection('tasks');
+  await tasks.createIndex({ weddingId: 1, status: 1, dueOn: 1 });
+  await tasks.createIndex(
+    { weddingId: 1, templateKey: 1 },
+    { unique: true, partialFilterExpression: { templateKey: { $type: 'string' } } },
   );
+  console.log('Wedding, event and checklist indexes ready.');
+} catch {
+  console.error('Could not create wedding indexes. Check access, duplicates and existing indexes.');
   process.exitCode = 1;
 } finally {
   await connection?.close();

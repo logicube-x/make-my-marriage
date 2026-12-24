@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { SessionSync } from '@/modules/auth/components/session-sync';
 import { OnboardingFlow } from '@/modules/onboarding/components/onboarding-flow';
@@ -8,6 +9,8 @@ import { readSetup } from '@/modules/onboarding/onboarding.service';
 import { currentAccount, csrfToken, sessionName } from '@/server/auth/session';
 
 export const metadata: Metadata = { title: 'Wedding setup — Make My Marriage' };
+
+const requestTime = cache(() => Date.now());
 
 export default async function OnboardingPage() {
   const account = await currentAccount();
@@ -28,6 +31,7 @@ export default async function OnboardingPage() {
       <OnboardingFlow
         key={account.user.id}
         fullName={account.user.fullName}
+        initialTime={requestTime()}
         initial={saved}
         saveAction={saveOnboarding.bind(null, csrfToken(raw))}
       />

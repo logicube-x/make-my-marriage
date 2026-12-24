@@ -28,11 +28,18 @@ export const emptyDetails: Details = {
   timeZone: 'Asia/Kolkata',
 };
 
+export type Selection = { functions: string[]; checklist: boolean };
+export type SavedWork = {
+  functions: string[];
+  tasks: { title: string; dueOn?: string }[];
+};
+
 export type Setup = {
+  selection?: Selection;
   creator: PlanningRole;
   details: Details;
   tradition: Tradition | null;
 };
-export type SavedSetup = Setup & { rev: number };
+export type SavedSetup = Setup & { rev: number; work?: SavedWork };
 export type SaveResult = { saved: SavedSetup } | { error: string };
 export type SaveAction = (input: Setup, rev: number | null) => Promise<SaveResult>;

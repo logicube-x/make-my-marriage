@@ -2,11 +2,13 @@
 
 ## Current status
 
-Wedding onboarding through Step 4.4 is complete and verified locally. **Open dashboard**
-on the account page returns to the saved wedding at `/onboarding`. Verified accounts
-create a wedding and membership on completion. Local auto-login accounts save a private
-development draft. The dashboard still shows placeholders for planning tools.
-Generating functions and tasks from templates is pending.
+Wedding onboarding through Step 4.4 and the dashboard countdown (P1) are verified locally.
+**Open dashboard** on the account page returns to the saved wedding at `/onboarding`.
+Verified accounts create a wedding and membership on completion. Local auto-login accounts save a private
+development draft. The countdown uses the saved wedding date and time zone.
+Step 5.2 saves template selections, custom functions and optional checklists in MongoDB.
+The dashboard shows the saved plan after refresh. Individual event and task management,
+upcoming events and alerts are pending.
 
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
 sessions. Open tabs update when the user signs in or out. Local signup signs users in
@@ -16,6 +18,57 @@ Live email delivery and deployed session cookies still need verification. Google
 password recovery and the remaining planning tools are pending. The homepage demo uses sample data.
 
 ## Milestone log
+
+### Save wedding functions and checklist tasks (Step 5.2)
+
+**Complete · Verified locally · 2026-12-24**
+
+**Create my wedding plan** now writes the selected functions and optional tradition-wide
+checklist. Expand **Saved plan** on the dashboard to review them. Older preview selections
+were held only in memory. Existing users can apply a template through **Change template**.
+
+Verified weddings save events and tasks in the same transaction as setup. Reapplying adds
+missing items by function name and task key. Changing or skipping a template keeps prior
+work. Local auto-login users keep function names and checklist keys in their private draft.
+New tasks default to seven days before the wedding. Pending automatic deadlines follow
+date edits and remain empty without a date. Manual dates and completed tasks stay fixed.
+
+Ran the updated wedding index migration on the development database. Formatting, lint,
+type checking, production build, countdown, auth, onboarding and Chromium tests passed.
+Checks covered reload, retry, concurrent saves, isolation between weddings, local drafts,
+custom functions, disabled checklists, duplicate prevention and deadline changes.
+Individual task and event editing is outside this milestone.
+
+### Wedding template suggestions (Step 5.1)
+
+**UI preview · Verified locally · 2026-12-24**
+
+After choosing Hindu, Muslim, Christian, Sikh or Jain, select **Review suggestions**.
+Reviewers can select functions individually or in bulk, add custom functions, preview
+the tradition’s checklist or turn it off. Each tradition keeps its own choices while
+navigating back and forth. Starting with a blank plan clears the tradition.
+
+At this stage, only setup was saved. Function and checklist previews reset on refresh.
+Step 5.2 added persistence.
+
+Chromium checks covered all five traditions at widths from 320 to 1280 pixels, duplicate
+names, returning to a draft, a failed save and retry, reload and a blank plan.
+Formatting, lint, type checking, countdown tests and MongoDB auth and onboarding tests passed.
+
+### Dashboard wedding countdown (P1)
+
+**Complete · Verified locally · 2026-12-24**
+
+The dashboard shows the couple, wedding date and remaining calendar days. It refreshes
+at midnight in the wedding’s time zone, when a tab resumes and after a date edit.
+An empty date shows “Date to be confirmed”. The banner shows “Wedding today” on the
+day and “Celebration complete” afterwards. The homepage demo still uses sample data.
+
+Unit tests covered leap day, time zones and both daylight-saving transitions. Chromium
+checks covered 320, 390, 768 and 1280 pixel widths, midnight in Sydney, clearing the
+date and setting a new one. The authentication and onboarding MongoDB tests, formatting,
+lint, type checking and production build passed. No deployment or database migration
+was needed for local verification.
 
 ### Onboarding stabilisation (Step 4.4)
 

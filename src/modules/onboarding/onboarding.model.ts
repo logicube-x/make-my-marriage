@@ -2,7 +2,16 @@ import 'server-only';
 import mongoose, { Schema, model, type Model, type InferSchemaType } from 'mongoose';
 import { creators, traditions, zones } from '@/modules/onboarding/onboarding.types';
 
+const selectionSchema = new Schema(
+  {
+    functions: { type: [String], required: true },
+    checklist: { type: Boolean, required: true },
+  },
+  { _id: false },
+);
+
 const planFields = {
+  selection: { type: selectionSchema },
   creator: { type: String, required: true, enum: creators },
   couple: {
     brideName: { type: String, maxlength: 100 },
@@ -15,7 +24,21 @@ const planFields = {
   rev: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
 } as const;
 
-export const localDraftSchema = new Schema(planFields, { _id: false, minimize: false });
+export const localDraftSchema = new Schema(
+  {
+    ...planFields,
+    localWork: {
+      type: new Schema(
+        {
+          functions: { type: [String], required: true },
+          taskKeys: { type: [String], required: true },
+        },
+        { _id: false },
+      ),
+    },
+  },
+  { _id: false, minimize: false },
+);
 export type Plan = InferSchemaType<typeof localDraftSchema>;
 
 const weddingSchema = new Schema(
