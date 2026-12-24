@@ -23,8 +23,13 @@ import type {
   EventVenue,
 } from '@/modules/events/event.types';
 import { readWedding } from '@/modules/onboarding/onboarding.repository';
-import { countPendingTasksByEvent, findTasksForEvent } from '@/modules/tasks/task.repository';
+import {
+  countPendingTasksByEvent,
+  findTasksForEvent,
+  unlinkTasksForEvent,
+} from '@/modules/tasks/task.repository';
 import type { TeamAccount } from '@/server/auth/session';
+import { connectMongoDB } from '@/server/mongodb';
 
 function toSummary(event: StoredEvent, pendingTaskCount = 0): EventSummary {
   return {
@@ -376,8 +381,14 @@ export async function removeEvent(
     };
   }
 
-  const removed = await softRemoveEventAtomic(scope.weddingId, eventId, parsed.rev);
-  if (!removed) {
+  const db = await connectMongoDB();
+  const outcome = await db.transaction(async (session) => {
+    const removed = await softRemoveEventAtomic(scope.weddingId, eventId, parsed.rev, session);
+    if (!removed) return false;
+    await unlinkTasksForEvent(scope.weddingId, eventId, session);
+    return true;
+  });
+  if (!outcome) {
     const current = await findEventRevision(scope.weddingId, eventId);
     if (!current) {
       return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Event not found.' };

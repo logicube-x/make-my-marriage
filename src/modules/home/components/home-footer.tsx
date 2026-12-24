@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export function PlanningCallToAction() {
+export function PlanningCallToAction({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <section className="py-24 bg-primary-container text-on-primary text-center" id="final-cta">
       <div className="max-w-[720px] mx-auto px-6 space-y-5">
@@ -13,9 +13,9 @@ export function PlanningCallToAction() {
         <div className="pt-3">
           <Link
             className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-surface text-primary-container text-label-lg hover:bg-surface-container-low transition-all duration-200 motion-safe:active:scale-95"
-            href="/signup"
+            href={signedIn ? '/account' : '/signup'}
           >
-            <span>Start planning your wedding</span>
+            <span>{signedIn ? 'Open your account' : 'Start planning your wedding'}</span>
             <span aria-hidden="true" className="symbol text-[18px]">
               arrow_forward
             </span>
@@ -117,7 +117,7 @@ export function HomeFooter({ signedIn }: { signedIn: boolean }) {
           </div>
         </div>
         <div className="pt-8 flex flex-col text-center sm:flex-row justify-between items-center gap-4 text-body-sm">
-          <p>© 2025 Make My Marriage. All rights reserved.</p>
+          <p>© 2026 Make My Marriage. All rights reserved.</p>
           <p>Made for Indian weddings.</p>
         </div>
       </div>

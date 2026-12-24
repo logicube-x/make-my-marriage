@@ -2,6 +2,7 @@
 
 import { catchError } from 'next/error';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { RoleSelection } from '@/modules/onboarding/components/role-selection';
 import type { EventSummary } from '@/modules/events/event.types';
@@ -138,6 +139,7 @@ export function OnboardingFlow({
   alerts?: TaskAlertsData | null | undefined;
   saveAction: SaveAction;
 }) {
+  const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [step, setStep] = useState<Step | { review: Tradition } | 'preview'>(
     initial ? 'preview' : 1,
@@ -188,6 +190,7 @@ export function OnboardingFlow({
         setTradition(result.saved.tradition);
         setStep('preview');
         onSuccess?.();
+        router.refresh();
       } catch {
         setError('Could not confirm the save. Check your connection and try again.');
       }

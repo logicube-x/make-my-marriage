@@ -125,7 +125,7 @@ export function WeddingDetails({
             <div className="relative">
               <select
                 id="wedding-timezone"
-                className={`${inputClass} cursor-pointer appearance-none truncate pr-10`}
+                className={`${inputClass} cursor-pointer appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none truncate pr-10 leading-normal`}
                 value={details.timeZone}
                 onChange={(event) => {
                   setDateError(false);
@@ -151,7 +151,7 @@ export function WeddingDetails({
         )}
       </div>
       {onSkip ? (
-        <StepActions onBack={onBack} onSkip={onSkip} />
+        <StepActions onBack={onBack} onSkip={onSkip} backLabel={savedDetails ? 'Cancel' : 'Back'} />
       ) : (
         <div className="mt-7 flex flex-wrap justify-end gap-3 text-label-lg">
           <button

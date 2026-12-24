@@ -241,7 +241,7 @@ export function EventDrawer({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
+        <form noValidate onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
           {affectedCount > 0 && mode === 'edit' && (
             <div
               role="note"

@@ -80,6 +80,15 @@ export async function findUserNames(userIds: string[]) {
   return new Map(users.map((user) => [user._id.toString(), user.fullName]));
 }
 
+export async function findUserEmails(userIds: string[]) {
+  if (!userIds.length) return new Set<string>();
+  await connectMongoDB();
+  const users = await User.find({ _id: { $in: userIds } })
+    .select('emailKey')
+    .lean();
+  return new Set(users.map((user) => user.emailKey));
+}
+
 export async function localDraftFor(userId: string) {
   await connectMongoDB();
   const user = await User.findOne({ _id: userId, verifiedAt: null }).select('localDraft').lean();
@@ -97,6 +106,10 @@ export async function advanceSessionVersion(
     { session },
   );
   if (!result.matchedCount) throw new Error('Account changed during session rotation.');
+}
+
+export async function bumpSessionVersion(userId: string, session: ClientSession) {
+  await User.updateOne({ _id: userId }, { $inc: { sessionVersion: 1 } }, { session });
 }
 
 export async function updateLocalDraft(userId: string, rev: number | null, plan: Plan) {

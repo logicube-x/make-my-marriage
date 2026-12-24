@@ -26,8 +26,10 @@ export function TaskDrawer({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
+  const resolvedEventId =
+    task?.eventId && events.some((ev) => ev.id === task.eventId) ? task.eventId : '';
   const [title, setTitle] = useState(task?.title ?? '');
-  const [eventId, setEventId] = useState(task?.eventId ?? defaultEventId ?? '');
+  const [eventId, setEventId] = useState(resolvedEventId || defaultEventId || '');
   const [assigneeId, setAssigneeId] = useState(task?.assigneeId ?? '');
   const [dueOn, setDueOn] = useState(task?.dueOn ?? '');
   const [saving, setSaving] = useState(false);
@@ -37,8 +39,12 @@ export function TaskDrawer({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open) {
+      const nextEventId =
+        task?.eventId && events.some((ev) => ev.id === task.eventId)
+          ? task.eventId
+          : (defaultEventId ?? '');
       setTitle(task?.title ?? '');
-      setEventId(task?.eventId ?? defaultEventId ?? '');
+      setEventId(nextEventId);
       setAssigneeId(task?.assigneeId ?? '');
       setDueOn(task?.dueOn ?? '');
       setError('');
@@ -47,7 +53,7 @@ export function TaskDrawer({
     } else if (dialog.open) {
       dialog.close();
     }
-  }, [open, task, defaultEventId]);
+  }, [open, task, defaultEventId, events]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

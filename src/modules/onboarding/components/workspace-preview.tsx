@@ -25,30 +25,24 @@ const navigation = [
 ] as const;
 
 const emptyCards = [
-  ['event', 'No events planned yet.', 'Create your first event'],
-  ['check_circle', 'Your checklist starts here.', 'Add task'],
-  ['group', 'Bring your guests together.', 'Add guest family'],
-  ['photo_library', 'Your wedding memories will appear here.', 'Upload photos'],
+  ['event', 'No events planned yet.', 'Create your first event', '/events'],
+  ['check_circle', 'Your checklist starts here.', 'Add task', '/tasks'],
+  ['group', 'Bring your guests together.', 'Add guest family', null],
+  ['photo_library', 'Your wedding memories will appear here.', 'Upload photos', null],
 ] as const;
 
 const upcoming = [
-  ['Create your first event', 'Create event'],
-  ['Invite a family member', 'Invite member'],
-  ['Add your first guest family', 'Add guest'],
+  ['Create your first event', 'Create event', '/events'],
+  ['Invite a family member', 'Invite member', '/team'],
+  ['Add your first guest family', 'Add guest', null],
 ] as const;
 
 function Icon({ name }: { name: string }) {
   if (name === 'stream') {
     return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="size-[21px] fill-none stroke-current"
-        strokeWidth="1.5"
-      >
-        <rect x="2" y="6" width="20" height="15" rx="2" />
-        <path d="M8 2l4 4 4-4M10 11v5l4-2.5Z" />
-      </svg>
+      <span aria-hidden="true" className="symbol text-[21px]">
+        live_tv
+      </span>
     );
   }
   return (
@@ -244,10 +238,10 @@ export function WorkspacePreview({
         </div>
         <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
           {navigation.map(([icon, label], index) =>
-            label === 'Events' || label === 'Tasks' ? (
+            label === 'Events' || label === 'Tasks' || label === 'Team Members' ? (
               <Link
                 key={label}
-                href={label === 'Events' ? '/events' : '/tasks'}
+                href={label === 'Events' ? '/events' : label === 'Tasks' ? '/tasks' : '/team'}
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >
                 <Icon name={icon} /> {label}
@@ -375,6 +369,12 @@ export function WorkspacePreview({
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
               >
                 Tasks
+              </Link>
+              <Link
+                href="/team"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Team
               </Link>
               <button
                 type="button"
@@ -639,18 +639,27 @@ export function WorkspacePreview({
                     <span className="sr-only"> (completed)</span>
                   </li>
                 )}
-                {upcoming.slice(hasEvents ? 1 : 0).map(([label, action]) => (
+                {upcoming.slice(hasEvents ? 1 : 0).map(([label, action, href]) => (
                   <li key={label} className="flex items-center justify-between gap-3 py-4">
                     <span className="flex items-center gap-2">
                       <span className="size-5 shrink-0 rounded-full border border-outline" />
                       {label}
                     </span>
-                    <button
-                      disabled
-                      className="shrink-0 cursor-not-allowed px-2 py-1 text-label-lg text-outline"
-                    >
-                      {action}
-                    </button>
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="shrink-0 rounded-xl px-2 py-1 text-label-lg text-primary hover:underline"
+                      >
+                        {action}
+                      </Link>
+                    ) : (
+                      <button
+                        disabled
+                        className="shrink-0 cursor-not-allowed px-2 py-1 text-label-lg text-outline"
+                      >
+                        {action}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -665,7 +674,7 @@ export function WorkspacePreview({
                     (icon === 'check_circle' && work?.tasks.length)
                   ),
               )
-              .map(([icon, label, action]) => (
+              .map(([icon, label, action, href]) => (
                 <div
                   key={icon}
                   className="flex min-h-56 flex-col items-center justify-center gap-4 rounded-xl border border-outline-variant bg-white p-6 text-center"
@@ -674,12 +683,21 @@ export function WorkspacePreview({
                     <Icon name={icon} />
                   </span>
                   <h3 className="text-title-md">{label}</h3>
-                  <button
-                    disabled
-                    className="cursor-not-allowed rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-outline"
-                  >
-                    {action}
-                  </button>
+                  {href ? (
+                    <Link
+                      href={href}
+                      className="rounded-xl border border-primary-container px-4 py-2 text-label-lg text-primary-container hover:bg-primary-fixed/30"
+                    >
+                      {action}
+                    </Link>
+                  ) : (
+                    <button
+                      disabled
+                      className="cursor-not-allowed rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-outline"
+                    >
+                      {action}
+                    </button>
+                  )}
                 </div>
               ))}
           </section>

@@ -3,11 +3,13 @@ export function StepActions({
   onSkip,
   finalStep = false,
   disabled = false,
+  backLabel = 'Back',
 }: {
   onBack: () => void;
   onSkip: () => void;
   finalStep?: boolean;
   disabled?: boolean;
+  backLabel?: string;
 }) {
   return (
     <div className="mt-auto grid grid-cols-2 items-center gap-x-4 gap-y-3 pt-7 text-label-lg sm:pt-8">
@@ -16,7 +18,7 @@ export function StepActions({
         onClick={onBack}
         className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 justify-self-start rounded-xl text-on-surface-variant hover:text-primary sm:border sm:border-outline-variant sm:bg-white sm:px-5 sm:py-3 sm:text-on-surface sm:hover:bg-surface-container-low ${finalStep ? '' : 'sm:max-lg:w-3/4'}`}
       >
-        <span aria-hidden="true">←</span> Back
+        {backLabel === 'Back' && <span aria-hidden="true">←</span>} {backLabel}
       </button>
       <button
         type="submit"
@@ -30,8 +32,7 @@ export function StepActions({
         onClick={onSkip}
         className={`min-h-11 cursor-pointer justify-self-end text-on-surface-variant hover:text-primary sm:col-span-2 sm:justify-self-center ${finalStep ? 'sm:text-body-sm sm:underline sm:decoration-outline-variant sm:underline-offset-4' : 'lg:text-label-md'}`}
       >
-        Skip for now
-        {finalStep && <span className="hidden lg:inline"> — skip template</span>}
+        {finalStep ? 'Skip template' : 'Skip for now'}
       </button>
     </div>
   );

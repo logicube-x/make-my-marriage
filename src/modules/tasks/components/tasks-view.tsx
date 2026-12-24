@@ -18,7 +18,8 @@ const navItems = [
   { icon: 'mail', label: 'Invitations', href: null, active: false },
   { icon: 'language', label: 'Wedding Website', href: null, active: false },
   { icon: 'photo_library', label: 'Photo Gallery', href: null, active: false },
-  { icon: 'diversity_3', label: 'Team Members', href: null, active: false },
+  { icon: 'live_tv', label: 'Live Streaming', href: null, active: false },
+  { icon: 'diversity_3', label: 'Team Members', href: '/team', active: false },
 ] as const;
 
 function ConfirmDeleteTaskDialog({
@@ -122,6 +123,16 @@ export function TasksView({
   const [statusFilter, setStatusFilter] = useState<'' | TaskStatus>(initialFilter.status);
   const [eventFilter, setEventFilter] = useState(initialFilter.eventId);
   const [assigneeFilter, setAssigneeFilter] = useState(initialFilter.assigneeId);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (statusFilter) params.set('status', statusFilter);
+    if (eventFilter) params.set('eventId', eventFilter);
+    if (assigneeFilter) params.set('assigneeId', assigneeFilter);
+    const query = params.toString();
+    const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  }, [statusFilter, eventFilter, assigneeFilter]);
 
   const [drawer, setDrawer] = useState<{
     open: boolean;

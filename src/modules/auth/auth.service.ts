@@ -102,6 +102,8 @@ export function sessionIdentity(userId: string, sessionVersion: number, localOnl
 
 export {
   advanceSessionVersion,
+  bumpSessionVersion,
+  findUserEmails,
   findUserNames,
   localDraftFor,
   updateLocalDraft,

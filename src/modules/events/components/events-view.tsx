@@ -19,7 +19,8 @@ const navItems = [
   { icon: 'mail', label: 'Invitations', href: null, active: false },
   { icon: 'language', label: 'Wedding Website', href: null, active: false },
   { icon: 'photo_library', label: 'Photo Gallery', href: null, active: false },
-  { icon: 'diversity_3', label: 'Team Members', href: null, active: false },
+  { icon: 'live_tv', label: 'Live Streaming', href: null, active: false },
+  { icon: 'diversity_3', label: 'Team Members', href: '/team', active: false },
 ] as const;
 
 function sortEvents(items: EventSummary[]): {
@@ -62,7 +63,9 @@ function EventCard({
           >
             {event.name}
           </Link>
-          <EventStatusBadge status={event.status} />
+          {event.localDate || event.status !== 'SCHEDULED' ? (
+            <EventStatusBadge status={event.status} />
+          ) : null}
           {!event.localDate && (
             <span className="rounded-full bg-tertiary-fixed/60 px-2.5 py-0.5 text-label-sm text-on-tertiary-fixed">
               Date to be confirmed

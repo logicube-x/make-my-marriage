@@ -141,6 +141,21 @@ checkboxes and the Overview dashboard (`/onboarding`) shows overdue pending task
 **Important alerts (`P3`)**. Run `pnpm test:tasks` for unit tests and
 `pnpm test:tasks:integration` against the running local server and development database.
 
+## Manage wedding team members
+
+Run `pnpm db:access-indexes` once per database before issuing team invitations. It adds
+unique `tokenDigest`, `[weddingId, householdId]` and TTL `expiresAt` indexes on
+`accessGrants`.
+
+Verified weddings manage members and pending invites at `/team` and accept single-use links
+at `/team/accept#token=...`. Founding Admins can invite the couple before an Organiser joins;
+after an Organiser joins, only Organisers can invite or remove members. Removals unassign
+the member's tasks, protect the last Organiser (`409 LAST_ORGANISER`) and revoke active
+sessions immediately inside a transaction serialised on `weddings.teamRev`.
+
+Run `pnpm test:team` for schema unit tests and `pnpm test:team:integration` against the
+running local server and development database.
+
 ## Commands
 
 Use the npm runner prefix above for any command if pnpm is unavailable on your PATH.

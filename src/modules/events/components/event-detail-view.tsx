@@ -23,6 +23,7 @@ export function EventDetailView({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [removeError, setRemoveError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -103,8 +104,14 @@ export function EventDetailView({
     <div className="min-h-dvh bg-surface text-on-surface">
       <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant bg-white px-4 py-4 shadow-sm sm:px-6">
         <div className="flex min-w-0 items-center gap-2 text-body-sm">
+          <Link href="/onboarding" className="shrink-0 font-semibold text-primary hover:underline">
+            Overview
+          </Link>
+          <span aria-hidden="true" className="text-outline">
+            /
+          </span>
           <Link href="/events" className="shrink-0 font-semibold text-primary hover:underline">
-            ← Events
+            Events
           </Link>
           <span aria-hidden="true" className="text-outline">
             /
@@ -276,13 +283,18 @@ export function EventDetailView({
                 <ul className="mt-3 divide-y divide-outline-variant/60">
                   {tasks.map((task) => {
                     const done = task.status === 'COMPLETED';
+                    const toggling = togglingTaskId === task.id;
                     return (
                       <li key={task.id} className="flex items-center justify-between gap-3 py-2.5">
                         <button
                           type="button"
                           role="checkbox"
                           aria-checked={done}
+                          disabled={toggling}
                           onClick={async () => {
+                            if (togglingTaskId) return;
+                            setTogglingTaskId(task.id);
+                            setError('');
                             try {
                               const csrf = await teamCsrfToken();
                               const response = await fetch(`/api/v1/tasks/${task.id}`, {
@@ -302,9 +314,11 @@ export function EventDetailView({
                               await refreshEvent();
                             } catch {
                               setError('Connection failed while updating task.');
+                            } finally {
+                              setTogglingTaskId(null);
                             }
                           }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left disabled:opacity-60"
                         >
                           <span
                             aria-hidden="true"

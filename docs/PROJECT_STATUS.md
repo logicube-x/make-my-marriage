@@ -2,14 +2,13 @@
 
 ## Current status
 
-Core planning is complete and verified locally: wedding onboarding through Step 4.4,
-dashboard countdown (`P1`), template persistence (Step 5.2), Event Management (`P4` /
-Step 5.3), Upcoming Events (`P2`), Task Management (`P5` / Step 5.4) and Important Alerts
-(`P3`). **Open dashboard** on the account page returns to `/onboarding`. Verified accounts
-create a wedding and membership on completion and manage functions under `/events` and
-`/events/[id]` and checklist tasks under `/tasks`, backed by `/api/v1/events` and
-`/api/v1/tasks`. Completing a task when an event exists promotes the wedding from `DRAFT`
-to `ACTIVE`.
+Core planning and Team Members (`W3`) are complete and verified locally: wedding onboarding
+through Step 4.4, dashboard countdown (`P1`), template persistence (Step 5.2), Event
+Management (`P4` / Step 5.3), Upcoming Events (`P2`), Task Management (`P5` / Step 5.4),
+Important Alerts (`P3`) and Team Members (`W3`). **Open dashboard** on the account page
+returns to `/onboarding`. Verified accounts manage functions at `/events`, tasks at `/tasks`
+and team invitations/members at `/team` (accepting invites at `/team/accept`). Completing a
+task alongside an active event promotes the wedding from `DRAFT` to `ACTIVE`.
 
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
 sessions. Open tabs update when the user signs in or out. Local dev supports
@@ -18,11 +17,32 @@ sessions. Open tabs update when the user signs in or out. Local dev supports
 verification. Production always requires email verification.
 
 Live email delivery and deployed session cookies still need verification. Google sign-in,
-password recovery, team invites (`W3`), guest invitations/RSVP (`I1–I5`), expenses (`F1`),
-vendors (`F2`), Wedding Day Mode (`F3`), website/stream/R2 photos (`G1–G4`) and daily cron
-cleanup are pending. The homepage demo uses sample data.
+password recovery, guest invitations/RSVP (`I1–I5`), expenses (`F1`), vendors (`F2`),
+Wedding Day Mode (`F3`), website/stream/R2 photos (`G1–G4`) and daily cron cleanup are
+pending. The homepage demo uses sample data.
 
 ## Milestone log
+
+### Team members and invitations (W3)
+
+**Complete · Verified locally · 2026-12-24**
+
+Verified weddings can view active team members, create 7-day single-use invite links,
+revoke pending invites and remove helpers at `/team`, backed by `GET /api/v1/members`,
+`DELETE /api/v1/members/[id]`, `POST /api/v1/team/invites`, `DELETE /api/v1/team/invites/[id]`
+and `POST /api/v1/team/accept`. Invited recipients accept via `/team/accept#token=...`
+(fragment stripped immediately from browser history).
+
+Added `src/modules/access/access-grant.model.ts` (`accessGrants` collection) and ran
+`pnpm db:access-indexes` on the development database. Acceptance and removal run inside
+MongoDB transactions serialised by `weddings.teamRev`: founding Admins can invite until an
+Organiser joins, after which only Organisers manage the team; the last Organiser is
+protected (`409 LAST_ORGANISER`); removing a member unassigns their tasks, bumps
+`sessionVersion` and deletes their active sessions immediately.
+
+Formatting, lint, strict type checking, production build (22/22 routes), unit tests
+(12/12) and auth, onboarding, Events, Tasks and Team integration tests passed. Invite links
+are returned once for manual sharing until Resend delivery is configured.
 
 ### Task management and important alerts (Step 5.4 / P3 & P5)
 

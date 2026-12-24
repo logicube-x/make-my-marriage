@@ -15,6 +15,15 @@ export async function promoteWeddingToActive(weddingId: string) {
   await Wedding.updateOne({ _id: weddingId, state: 'DRAFT' }, { $set: { state: 'ACTIVE' } });
 }
 
+export async function bumpTeamRev(weddingId: string, session: ClientSession) {
+  const result = await Wedding.updateOne(
+    { _id: weddingId, state: { $in: ['DRAFT', 'ACTIVE'] } },
+    { $inc: { teamRev: 1 } },
+    { session },
+  );
+  return result.matchedCount === 1;
+}
+
 export async function insertWedding(plan: Plan, deadlines: Deadlines, session: ClientSession) {
   const wedding = await new Wedding({ ...plan, ...deadlines }).save({ session });
   return wedding._id.toString();

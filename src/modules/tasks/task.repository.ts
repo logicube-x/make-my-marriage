@@ -1,5 +1,5 @@
 import 'server-only';
-import { Types } from 'mongoose';
+import { Types, type ClientSession } from 'mongoose';
 import { Task } from '@/modules/tasks/task.model';
 import type { TaskDueMode, TaskFilter, TaskStatus } from '@/modules/tasks/task.types';
 import { connectMongoDB } from '@/server/mongodb';
@@ -144,4 +144,24 @@ export async function deleteTaskAtomic(weddingId: string, taskId: string): Promi
   await connectMongoDB();
   const result = await Task.deleteOne({ _id: taskId, weddingId });
   return result.deletedCount === 1;
+}
+
+export async function unassignTasksForMember(
+  weddingId: string,
+  memberId: string,
+  session: ClientSession,
+) {
+  await Task.updateMany(
+    { weddingId, assigneeId: memberId },
+    { $unset: { assigneeId: 1 } },
+    { session },
+  );
+}
+
+export async function unlinkTasksForEvent(
+  weddingId: string,
+  eventId: string,
+  session: ClientSession,
+) {
+  await Task.updateMany({ weddingId, eventId }, { $unset: { eventId: 1 } }, { session });
 }

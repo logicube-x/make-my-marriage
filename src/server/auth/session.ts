@@ -45,6 +45,10 @@ export async function revoke(raw: string) {
   });
 }
 
+export async function revokeAllUserSessions(userId: string, session: ClientSession) {
+  await TeamSession.deleteMany({ userId, grantId: null }, { session });
+}
+
 export async function startSession(
   identity: { userId: string; sessionVersion: number; localOnly: boolean },
   previous?: string,

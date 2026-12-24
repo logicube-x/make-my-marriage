@@ -26,7 +26,7 @@ const script = localFont({
   variable: '--great-vibes',
 });
 
-function Hero() {
+function Hero({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="relative isolate overflow-hidden pt-12 pb-10 md:pt-16 md:pb-12">
       <div
@@ -49,9 +49,9 @@ function Hero() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-8">
           <Link
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary-container text-on-primary text-label-lg hover:bg-primary transition-all duration-200 motion-safe:active:scale-95"
-            href="/signup"
+            href={signedIn ? '/account' : '/signup'}
           >
-            <span>Start planning</span>
+            <span>{signedIn ? 'Open account' : 'Start planning'}</span>
             <span aria-hidden="true" className="symbol text-[18px]">
               arrow_forward
             </span>
@@ -84,17 +84,17 @@ export default async function HomePage() {
       <SessionSync />
       <HomeHeader signedIn={!!account} />
       <main>
-        <Hero />
+        <Hero signedIn={!!account} />
         <WeddingDemo />
         <SharedWorkspace />
         <PlanningFeatures />
-        <FamilyPlanning />
+        <FamilyPlanning signedIn={!!account} />
         <HowItWorks />
         <GuestExperience />
         <WeddingMemories />
         <Privacy />
         <FrequentlyAskedQuestions />
-        <PlanningCallToAction />
+        <PlanningCallToAction signedIn={!!account} />
       </main>
       <HomeFooter signedIn={!!account} />
     </div>

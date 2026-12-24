@@ -142,11 +142,13 @@ export async function softRemoveEventAtomic(
   weddingId: string,
   eventId: string,
   expectedRev: number,
+  session?: ClientSession,
 ): Promise<boolean> {
   await connectMongoDB();
   const result = await WeddingEvent.updateOne(
     { _id: eventId, weddingId, removedAt: null, rev: expectedRev },
     { $set: { removedAt: new Date() }, $inc: { rev: 1 } },
+    session ? { session } : undefined,
   );
   return result.matchedCount === 1;
 }

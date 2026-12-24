@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export function FamilyPlanning() {
+export function FamilyPlanning({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <section className="py-20 md:py-24 bg-primary-container text-on-primary">
       <div className="mx-auto max-w-[1200px] px-6">
@@ -38,9 +38,9 @@ export function FamilyPlanning() {
             <div className="pt-4">
               <Link
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface text-primary-container text-label-lg hover:bg-surface-container-low transition-all duration-200 motion-safe:active:scale-95"
-                href="/signup"
+                href={signedIn ? '/account' : '/signup'}
               >
-                Start planning together
+                {signedIn ? 'Open your account' : 'Start planning together'}
               </Link>
             </div>
           </div>
