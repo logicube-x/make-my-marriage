@@ -377,10 +377,17 @@ export function EventDetailView({
                   <p className="text-label-sm text-on-surface-variant">Awaiting response</p>
                 </div>
               </div>
-              <p className="mt-4 text-body-sm text-on-surface-variant">
-                Family invitations and per-event RSVPs will appear here once Guest Management is
-                connected.
-              </p>
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <p className="text-body-sm text-on-surface-variant">
+                  {event.invitedCount} {event.invitedCount === 1 ? 'family' : 'families'} invited
+                </p>
+                <Link
+                  href="/guests"
+                  className="text-label-md text-primary-container hover:underline"
+                >
+                  Manage guests →
+                </Link>
+              </div>
             </section>
 
             <section className="rounded-2xl border border-outline-variant bg-white p-6">

@@ -238,10 +238,21 @@ export function WorkspacePreview({
         </div>
         <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
           {navigation.map(([icon, label], index) =>
-            label === 'Events' || label === 'Tasks' || label === 'Team Members' ? (
+            label === 'Events' ||
+            label === 'Tasks' ||
+            label === 'Guest Management' ||
+            label === 'Team Members' ? (
               <Link
                 key={label}
-                href={label === 'Events' ? '/events' : label === 'Tasks' ? '/tasks' : '/team'}
+                href={
+                  label === 'Events'
+                    ? '/events'
+                    : label === 'Tasks'
+                      ? '/tasks'
+                      : label === 'Guest Management'
+                        ? '/guests'
+                        : '/team'
+                }
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >
                 <Icon name={icon} /> {label}
@@ -369,6 +380,12 @@ export function WorkspacePreview({
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
               >
                 Tasks
+              </Link>
+              <Link
+                href="/guests"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Guests
               </Link>
               <Link
                 href="/team"

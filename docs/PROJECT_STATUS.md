@@ -2,13 +2,13 @@
 
 ## Current status
 
-Core planning and Team Members (`W3`) are complete and verified locally: wedding onboarding
-through Step 4.4, dashboard countdown (`P1`), template persistence (Step 5.2), Event
-Management (`P4` / Step 5.3), Upcoming Events (`P2`), Task Management (`P5` / Step 5.4),
-Important Alerts (`P3`) and Team Members (`W3`). **Open dashboard** on the account page
-returns to `/onboarding`. Verified accounts manage functions at `/events`, tasks at `/tasks`
-and team invitations/members at `/team` (accepting invites at `/team/accept`). Completing a
-task alongside an active event promotes the wedding from `DRAFT` to `ACTIVE`.
+Core planning, Team Members (`W3`) and Households, Private Links & Guest RSVP (`I1–I5`)
+are complete and verified locally: wedding onboarding through Step 4.4, dashboard countdown
+(`P1`), template persistence (Step 5.2), Event Management (`P4` / Step 5.3), Upcoming
+Events (`P2`), Task Management (`P5` / Step 5.4), Important Alerts (`P3`), Team Members
+(`W3`) and Guest Management / RSVP (`I1–I5`). Verified accounts manage functions at
+`/events`, tasks at `/tasks`, families at `/guests` and team invitations at `/team`.
+Guests follow private `/invite#token=...` links without creating accounts.
 
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
 sessions. Open tabs update when the user signs in or out. Local dev supports
@@ -16,12 +16,39 @@ sessions. Open tabs update when the user signs in or out. Local dev supports
 `AUTH_DEV_AUTO_LOGIN=1` for private drafts or `AUTH_LOCAL_MAIL=1` for file-based code
 verification. Production always requires email verification.
 
-Live email delivery and deployed session cookies still need verification. Google sign-in,
-password recovery, guest invitations/RSVP (`I1–I5`), expenses (`F1`), vendors (`F2`),
-Wedding Day Mode (`F3`), website/stream/R2 photos (`G1–G4`) and daily cron cleanup are
-pending. The homepage demo uses sample data.
+Live email delivery and deployed session cookies still need verification. Resumable email
+campaigns (`E1–E3`), expenses (`F1`), vendors (`F2`), Wedding Day Mode (`F3`),
+website/stream/R2 photos (`G1–G4`), daily cron cleanup, Google sign-in and password
+recovery are pending. The homepage demo uses sample data.
 
 ## Milestone log
+
+### Households, private links and guest RSVP (I1–I5)
+
+**Complete · Verified locally · 2026-12-24**
+
+Verified weddings can add, edit, search, filter and remove households at `/guests`, choose
+`GENERAL` or `NAMED` card wording, preview selected functions, generate/replace unique
+private `/invite#token=...` links and track household RSVP totals per function. Added the
+`households` collection (`pnpm db:household-indexes`, run on dev Atlas), reusing
+`accessGrants` (`kind: 'FAMILY'`) and `sessions` with a strictly separate
+`__Host-mmm-guest` cookie and `scope=GUEST` CSRF tokens.
+
+Guests open `/invite#token=...` (fragment stripped immediately), see only their invited
+functions and reply independently (`Attending` / `Not attending`). `GENERAL` cards omit
+`contactName`, and emails are excluded from all guest responses. Replies use atomic
+array-element updates supporting idempotent same-answer replay and `409 REV_CONFLICT`.
+Replacing or deleting a link immediately invalidates the old link and open guest sessions
+while preserving replies on replacement. `/events` and `/events/[id]` now display real
+household RSVP totals.
+
+Formatting, lint, strict type checking, unit tests (14/14), all 6 MongoDB/HTTP integration
+suites, `test:onboarding:browser` and a full Chromium QA pass (including edit `rev`
+conflict handling, `404` on RSVPs for removed events, `Referrer-Policy: no-referrer`,
+same-tab `#token` exchange, inline `noValidate` form alerts, consistent summary counts,
+guest-facing `401` error alerts, cross-scope denial and cross-wedding isolation) passed.
+Batch email sending (`E1–E3`) remains pending Resend credentials; links are copied
+manually from `/guests`.
 
 ### Team members and invitations (W3)
 

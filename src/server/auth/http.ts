@@ -47,7 +47,10 @@ type Handler = (
 
 async function dispatch(req: NextRequest, op: Operation, handler: Handler, id: string) {
   const params = req.nextUrl.searchParams;
-  if (op === 'csrf' ? params.size !== 1 || params.get('scope') !== 'TEAM' : params.size !== 0)
+  const scope = params.get('scope');
+  if (
+    op === 'csrf' ? params.size !== 1 || (scope !== 'TEAM' && scope !== 'GUEST') : params.size !== 0
+  )
     return invalidInput();
   if (req.method === 'GET') return handler(req, {}, id);
   if (!validOrigin(req.headers))

@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
         source: '/team/accept',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      {
+        source: '/invite',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
     ];
   },
 };

@@ -22,6 +22,7 @@ import type {
   EventSummary,
   EventVenue,
 } from '@/modules/events/event.types';
+import { aggregateRsvpCountsByEvent } from '@/modules/households/household.repository';
 import { readWedding } from '@/modules/onboarding/onboarding.repository';
 import {
   countPendingTasksByEvent,
@@ -31,7 +32,11 @@ import {
 import type { TeamAccount } from '@/server/auth/session';
 import { connectMongoDB } from '@/server/mongodb';
 
-function toSummary(event: StoredEvent, pendingTaskCount = 0): EventSummary {
+function toSummary(
+  event: StoredEvent,
+  pendingTaskCount = 0,
+  rsvp = { yes: 0, no: 0, pending: 0 },
+): EventSummary {
   return {
     id: event.id,
     name: event.name,
@@ -43,9 +48,9 @@ function toSummary(event: StoredEvent, pendingTaskCount = 0): EventSummary {
     status: event.status,
     rev: event.rev,
     pendingTaskCount,
-    invitedCount: 0,
-    attendingCount: 0,
-    awaitingCount: 0,
+    invitedCount: rsvp.yes + rsvp.no + rsvp.pending,
+    attendingCount: rsvp.yes,
+    awaitingCount: rsvp.pending,
     photoCount: 0,
   };
 }
@@ -89,17 +94,18 @@ export async function listEvents(account: TeamAccount): Promise<EventServiceResu
   const scope = await resolveWeddingScope(account);
   if (!scope.ok) return scope;
 
-  const [events, pendingCounts] = await Promise.all([
+  const [events, pendingCounts, rsvpCounts] = await Promise.all([
     findActiveEvents(scope.weddingId),
     countPendingTasksByEvent(scope.weddingId),
+    aggregateRsvpCountsByEvent(scope.weddingId),
   ]);
   const dated = events
     .filter((item) => Boolean(item.localDate))
     .sort(compareDated)
-    .map((item) => toSummary(item, pendingCounts.get(item.id) ?? 0));
+    .map((item) => toSummary(item, pendingCounts.get(item.id) ?? 0, rsvpCounts.get(item.id)));
   const undated = events
     .filter((item) => !item.localDate)
-    .map((item) => toSummary(item, pendingCounts.get(item.id) ?? 0));
+    .map((item) => toSummary(item, pendingCounts.get(item.id) ?? 0, rsvpCounts.get(item.id)));
 
   return {
     ok: true,
@@ -143,23 +149,25 @@ export async function getEvent(
   const scope = await resolveWeddingScope(account);
   if (!scope.ok) return scope;
 
-  const [event, linkedTasks] = await Promise.all([
+  const [event, linkedTasks, rsvpCounts] = await Promise.all([
     findActiveEventById(scope.weddingId, eventId),
     findTasksForEvent(scope.weddingId, eventId),
+    aggregateRsvpCountsByEvent(scope.weddingId),
   ]);
   if (!event) {
     return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Event not found.' };
   }
 
   const pendingTaskCount = linkedTasks.filter((task) => task.status === 'PENDING').length;
+  const rsvpSummary = rsvpCounts.get(event.id) ?? { yes: 0, no: 0, pending: 0 };
 
   return {
     ok: true,
     data: {
-      event: toSummary(event, pendingTaskCount),
+      event: toSummary(event, pendingTaskCount, rsvpSummary),
       timeZone: scope.timeZone,
-      affectedCount: 0,
-      rsvpSummary: { yes: 0, no: 0, pending: 0 },
+      affectedCount: rsvpSummary.yes + rsvpSummary.no + rsvpSummary.pending,
+      rsvpSummary,
       tasks: linkedTasks.map((task) => ({
         id: task.id,
         title: task.title,

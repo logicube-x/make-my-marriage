@@ -6,7 +6,7 @@ import { validOrigin } from '@/server/security/origin';
 
 export type TeamFailure = {
   ok: false;
-  status: 400 | 401 | 403 | 404 | 409;
+  status: 400 | 401 | 403 | 404 | 409 | 429;
   code: string;
   message: string;
   currentRev?: number;

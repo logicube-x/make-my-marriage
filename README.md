@@ -156,6 +156,23 @@ sessions immediately inside a transaction serialised on `weddings.teamRev`.
 Run `pnpm test:team` for schema unit tests and `pnpm test:team:integration` against the
 running local server and development database.
 
+## Manage guest households and RSVPs
+
+Run `pnpm db:household-indexes` once per database before creating family records. It adds
+`[weddingId, nameKey, _id]` and `[weddingId, replies.eventId]` indexes on `households`.
+
+Verified weddings manage one primary contact per household at `/guests` (backed by
+`/api/v1/households`, `/api/v1/households/[id]` and `/api/v1/households/[id]/replace-link`).
+Each household gets a unique `/invite#token=...` link (`kind: 'FAMILY'` in `accessGrants`).
+Guests exchange the fragment token via `POST /api/v1/guest/exchange` for an isolated
+`__Host-mmm-guest` session cookie, view only invited functions via
+`GET /api/v1/guest/invitation` and reply independently via `PUT /api/v1/guest/rsvp/[eventId]`
+using `GET /api/v1/auth/csrf?scope=GUEST`. `/events` and `/events/[id]` display live
+household RSVP totals.
+
+Run `pnpm test:households` for unit tests and `pnpm test:households:integration` against the
+running local server and development database.
+
 ## Commands
 
 Use the npm runner prefix above for any command if pnpm is unavailable on your PATH.
