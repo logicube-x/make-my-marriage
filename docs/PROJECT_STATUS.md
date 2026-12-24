@@ -29,7 +29,7 @@ The homepage demo uses sample data.
 
 ### Wedding website and YouTube Live (G1–G2)
 
-**Complete · Verified locally · 2026-12-25**
+**Complete · Verified locally · 2026-12-25 · [`0ed3ec3`](https://github.com/logicube-x/make-my-marriage/commit/0ed3ec3)**
 
 Verified weddings can configure a private website draft, choose template (`classic`,
 `minimal`, `royal`) and theme (`forest`, `marigold`, `ivory`), preview live changes and
@@ -55,7 +55,7 @@ added same-tab `hashchange` handling on `/watch`).
 
 ### Admin Wedding Day Mode (F3)
 
-**Complete · Verified locally · 2026-12-24**
+**Complete · Verified locally · 2026-12-24 · [`0ed3ec3`](https://github.com/logicube-x/make-my-marriage/commit/0ed3ec3)**
 
 Admins can coordinate the wedding-day schedule at `/day`, backed by `GET /api/v1/day` and
 `PATCH /api/v1/day/events/[id]`. Access is strictly restricted to `ADMIN` members:
@@ -74,7 +74,7 @@ Expenses and Households integration tests, and Chromium manual QA passed.
 
 ### Expenses — actual payments ledger (F1)
 
-**Complete · Verified locally · 2026-12-24**
+**Complete · Verified locally · 2026-12-24 · [`0ed3ec3`](https://github.com/logicube-x/make-my-marriage/commit/0ed3ec3)**
 
 Verified weddings can record, edit, filter, paginate and remove actual completed INR
 payments at `/expenses`, backed by `GET`/`POST /api/v1/expenses` and
@@ -98,7 +98,7 @@ and all 6 MongoDB/HTTP integration suites, plus Chromium manual QA passed.
 
 ### Households, private links and guest RSVP (I1–I5)
 
-**Complete · Verified locally · 2026-12-24**
+**Complete · Verified locally · 2026-12-24 · [`abf6498`](https://github.com/logicube-x/make-my-marriage/commit/abf6498)**
 
 Verified weddings can add, edit, search, filter and remove households at `/guests`, choose
 `GENERAL` or `NAMED` card wording, preview selected functions, generate/replace unique
