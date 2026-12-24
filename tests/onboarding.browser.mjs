@@ -47,7 +47,7 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     // Start two minutes before midnight in Sydney, regardless of the browser's zone.
     await page.clock.install({ time: new Date('2092-04-04T12:58:00Z') });
     const banner = page.getByRole('region', { name: 'Wedding countdown' });
-    const countdown = banner.getByRole('status');
+    const countdown = banner.getByRole('timer');
     const click = (name) => page.getByRole('button', { name, exact: true }).click();
     const dashboard = () => page.getByRole('heading', { name: 'Overview' }).waitFor();
     await page.goto(origin + '/onboarding');
@@ -101,8 +101,13 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     const summary = await page.locator('details[open]').innerText();
     assert.match(summary, /Welcome dinner/);
     assert.doesNotMatch(summary, /Roka/);
-    await countdown.getByText('Day to go', { exact: true }).waitFor();
-    assert.match(await countdown.innerText(), /^1\s+Day to go$/);
+    await countdown.getByText('Seconds').waitFor();
+    const before = await countdown.innerText();
+    await page.clock.fastForward(1000);
+    await page.waitForFunction(
+      (previous) => document.querySelector('[role=timer]')?.innerText !== previous,
+      before,
+    );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const cookie = (await context.cookies()).find((item) => item.name === sessionName);
     assert.ok(
@@ -158,12 +163,12 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     await page.reload();
     await dashboard();
     await page.getByText(/Saved plan · 8 functions · 7 tasks/).waitFor();
-    await countdown.getByText('Day to go', { exact: true }).waitFor();
+    await countdown.getByText('Seconds').waitFor();
     await page.getByText(/Saved plan · 8 functions · 7 tasks/).click();
     assert.equal(await page.locator('details time[datetime="2092-03-29"]').count(), 7);
     await page.getByText('Welcome dinner', { exact: true }).waitFor();
     await page.clock.fastForward(2 * 60_000);
-    await countdown.getByText('Wedding today').waitFor();
+    await banner.getByText('Wedding today').waitFor();
     await click('Edit wedding details');
     await page.locator('#bride-name').fill('Updated');
     await click('Save changes');
@@ -181,7 +186,7 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     await dashboard();
     assert.equal((await read()).weddingDate, original.weddingDate);
     await page.clock.fastForward(26 * 60 * 60_000);
-    await countdown.getByText('Celebration complete').waitFor();
+    await banner.getByText('Celebration complete').waitFor();
 
     await click('Edit wedding date');
     await page.locator('#date-undecided').check();
@@ -192,8 +197,8 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     await page.locator('#date-undecided').uncheck();
     await page.locator('#wedding-date').fill('2092-04-08');
     await click('Save changes');
-    await countdown.getByText('Days to go', { exact: true }).waitFor();
-    assert.match(await countdown.innerText(), /^2\s+Days to go$/);
+    await countdown.getByText('Seconds').waitFor();
+    assert.match(await countdown.innerText(), /^01\s+Days/);
     assert.equal((await read()).tradition, 'JAIN');
     await click('Change template');
     await click('Review suggestions');
@@ -201,6 +206,27 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     await dashboard();
     await page.getByText(/Saved plan · 8 functions · 7 tasks/).waitFor();
     assert.equal((await read()).tradition, undefined);
+
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    assert.ok(await signOut.isVisible());
+    await page.route('**/api/v1/auth/logout', (route) => route.abort(), { times: 1 });
+    await signOut.click();
+    await page.getByText('Sign-out failed. Please retry.').waitFor();
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert.ok(await signOut.isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await signOut.click();
+    await page.waitForURL(origin + '/');
+    assert.equal(
+      (await context.cookies()).some((item) => item.name === sessionName),
+      false,
+    );
+    const revoked = await fetch(origin + '/api/v1/auth/me', {
+      headers: { cookie: sessionName + '=' + cookie.value },
+    });
+    assert.equal(revoked.status, 401);
+    await page.goto(origin + '/onboarding');
+    await page.waitForURL(origin + '/login');
   } finally {
     await browser?.close();
     const member = await members.findOne({ userId });

@@ -107,8 +107,8 @@ test('wedding setup, retry, isolation, local drafts and simultaneous changes', a
     const firstPage = await onboardingPage(first);
     const secondPage = await onboardingPage(second);
     assert.ok(firstPage.includes(plan.details.bride) && firstPage.includes('29 February 2092'));
-    assert.ok(firstPage.includes('Days to go'));
-    assert.ok(secondPage.includes('Date to be confirmed') && !secondPage.includes('Days to go'));
+    assert.ok(firstPage.includes('role="timer"'));
+    assert.ok(secondPage.includes('Date to be confirmed') && !secondPage.includes('role="timer"'));
     assert.ok(secondPage.includes('Set wedding date') && !secondPage.includes(plan.details.bride));
     assert.deepEqual(await readSetup(memberA), { ...plan, rev: 0 });
     assert.deepEqual(await saveSetup(memberA, plan, null), { saved: { ...plan, rev: 0 } });
@@ -210,7 +210,7 @@ test('wedding setup, retry, isolation, local drafts and simultaneous changes', a
       const local = await resolveSession(localSession);
       assert.deepEqual(await saveSetup(local, plan, null), { saved: { ...plan, rev: 0 } });
       const draftPage = await onboardingPage(localSession);
-      assert.ok(draftPage.includes(plan.details.bride) && draftPage.includes('Days to go'));
+      assert.ok(draftPage.includes(plan.details.bride) && draftPage.includes('role="timer"'));
       assert.deepEqual(await readSetup(await resolveSession(await session(2))), {
         ...plan,
         rev: 0,

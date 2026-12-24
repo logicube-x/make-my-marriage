@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { notifySessionChange } from '@/modules/auth/components/session-sync';
 
-export function LogoutButton() {
+export function LogoutButton({ compact = false }: { compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -32,17 +32,28 @@ export function LogoutButton() {
   }
 
   return (
-    <div>
+    <div className={compact ? 'relative' : undefined}>
       <button
         type="button"
         disabled={busy}
         onClick={logout}
-        className="cursor-pointer rounded-xl bg-primary-container px-5 py-2.5 text-label-lg text-on-primary hover:bg-primary disabled:opacity-60"
+        className={
+          compact
+            ? 'min-h-10 cursor-pointer rounded-xl border border-outline-variant px-2.5 text-label-lg whitespace-nowrap text-primary hover:bg-surface-container-low disabled:opacity-60 sm:px-4'
+            : 'cursor-pointer rounded-xl bg-primary-container px-5 py-2.5 text-label-lg text-on-primary hover:bg-primary disabled:opacity-60'
+        }
       >
         {busy ? 'Signing out…' : 'Sign out'}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-body-sm text-error">
+        <p
+          role="alert"
+          className={
+            compact
+              ? 'absolute right-0 mt-2 w-56 rounded-xl border border-outline-variant bg-white p-3 text-body-sm text-error shadow-dashboard'
+              : 'mt-2 text-body-sm text-error'
+          }
+        >
           Sign-out failed. Please retry.
         </p>
       )}

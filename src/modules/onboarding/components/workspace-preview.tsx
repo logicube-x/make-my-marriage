@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { LogoutButton } from '@/modules/auth/components/logout-button';
+import { useMemo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Details, Tradition, SavedWork } from '@/modules/onboarding/onboarding.types';
 import { weddingCountdown } from '@/modules/onboarding/wedding-countdown';
 import { WeddingDetails } from '@/modules/onboarding/components/wedding-details';
@@ -58,11 +59,11 @@ function currentMinute() {
   return Math.floor(Date.now() / 60_000) * 60_000;
 }
 
-function subscribeToClock(refresh: () => void) {
+function subscribeToClock(interval: number, refresh: () => void) {
   let timer: number;
   function schedule() {
     window.clearTimeout(timer);
-    timer = window.setTimeout(schedule, 60_000 - (Date.now() % 60_000));
+    timer = window.setTimeout(schedule, interval - (Date.now() % interval));
     refresh();
   }
   schedule();
@@ -73,6 +74,51 @@ function subscribeToClock(refresh: () => void) {
     document.removeEventListener('visibilitychange', schedule);
     window.removeEventListener('pageshow', schedule);
   };
+}
+
+const minuteClock = subscribeToClock.bind(null, 60_000);
+const secondClock = subscribeToClock.bind(null, 1000);
+function currentSecond() {
+  return Math.floor(Date.now() / 1000) * 1000;
+}
+
+function WeddingTimer({ details, initialTime }: { details: Details; initialTime: number }) {
+  const calculate = useMemo(() => weddingCountdown(details), [details]);
+  const now = useSyncExternalStore(secondClock, currentSecond, () => initialTime);
+  const remaining = calculate(now);
+  if (typeof remaining === 'string')
+    return (
+      <span role="status" className="font-display text-headline-md lg:text-headline-lg">
+        {remaining}
+      </span>
+    );
+  return (
+    <div
+      role="timer"
+      aria-label="Time until wedding"
+      className="flex w-full items-start justify-between rounded-xl bg-white/10 py-3 text-center sm:w-auto sm:gap-1 sm:px-3 lg:gap-2 lg:bg-transparent lg:p-0"
+    >
+      {Object.entries(remaining).map(([label, value], index) => (
+        <div
+          key={label}
+          className="relative flex flex-1 flex-col items-center gap-1 px-1 sm:min-w-16 lg:min-w-20"
+        >
+          {index > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 -translate-x-1/2 text-2xl leading-9 text-primary-fixed-dim sm:leading-[48px] lg:-left-1 lg:leading-[60px]"
+            >
+              :
+            </span>
+          )}
+          <span className="font-display text-4xl leading-none tabular-nums sm:text-5xl lg:text-6xl">
+            {String(value).padStart(2, '0')}
+          </span>
+          <span className="text-label-sm text-primary-fixed sm:text-label-md">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function WorkspacePreview({
@@ -114,8 +160,8 @@ export function WorkspacePreview({
     heading.current?.focus({ preventScroll: true });
   }, []);
   const names = [details.bride.trim(), details.groom.trim()].filter(Boolean);
-  const now = useSyncExternalStore(subscribeToClock, currentMinute, () => initialTime);
-  const countdown = weddingCountdown(details, now);
+  const now = useSyncExternalStore(minuteClock, currentMinute, () => initialTime);
+
   const date =
     details.date && !details.undecided
       ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(
@@ -212,7 +258,7 @@ export function WorkspacePreview({
         </Link>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-outline-variant bg-white px-5 py-4 shadow-sm sm:px-6">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 max-[420px]:px-3 border-b border-outline-variant bg-white px-5 py-4 shadow-sm sm:px-6">
           <h1
             ref={heading}
             tabIndex={-1}
@@ -220,13 +266,14 @@ export function WorkspacePreview({
           >
             Overview
           </h1>
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <button
               type="button"
+              aria-label="Quick add"
               popoverTarget="quick-add"
               className="cursor-pointer rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white hover:bg-primary"
             >
-              + Quick add
+              +<span className="max-[420px]:sr-only"> Quick add</span>
             </button>
             <div
               id="quick-add"
@@ -279,6 +326,7 @@ export function WorkspacePreview({
             >
               {fullName.slice(0, 1).toUpperCase()}
             </Link>
+            <LogoutButton compact />
           </div>
         </header>
         <main className="mx-auto flex max-w-[1088px] flex-col gap-6 p-5 sm:p-8">
@@ -307,7 +355,7 @@ export function WorkspacePreview({
               </h2>
               <p className="mt-1 flex items-center gap-1.5 text-body-sm text-primary-fixed sm:text-body-md">
                 <Icon name="calendar_today" />
-                {date ? <time dateTime={details.date}>{date}</time> : countdown}
+                {date ? <time dateTime={details.date}>{date}</time> : 'Date to be confirmed'}
               </p>
               <button
                 type="button"
@@ -317,27 +365,7 @@ export function WorkspacePreview({
                 {date ? 'Edit wedding date' : 'Set wedding date'}
               </button>
             </div>
-            {date && (
-              <div
-                role="status"
-                className="ml-auto rounded-xl bg-white/10 px-3.5 py-2.5 text-center sm:px-6 sm:py-4 lg:bg-transparent lg:p-0 lg:text-right"
-              >
-                {typeof countdown === 'number' ? (
-                  <>
-                    <span className="block font-display text-headline-md leading-none tabular-nums sm:text-headline-lg sm:max-lg:text-tertiary-fixed lg:text-display-lg">
-                      {countdown}
-                    </span>{' '}
-                    <span className="mt-1 block text-label-sm text-primary-fixed sm:text-label-lg lg:text-primary-fixed-dim">
-                      {countdown === 1 ? 'Day to go' : 'Days to go'}
-                    </span>
-                  </>
-                ) : (
-                  <span className="font-display text-headline-md lg:text-headline-lg">
-                    {countdown}
-                  </span>
-                )}
-              </div>
-            )}
+            {date && <WeddingTimer details={details} initialTime={initialTime} />}
           </section>
           <p className="text-body-sm text-on-surface-variant">
             <strong>Wedding setup saved.</strong> You can return to this dashboard from My account.
