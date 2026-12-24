@@ -1,6 +1,8 @@
 import 'server-only';
 import type { ClientSession } from 'mongoose';
-import { WeddingEvent, Task } from '@/modules/onboarding/planning.model';
+import { WeddingEvent } from '@/modules/events/event.model';
+import { insertEventNames } from '@/modules/events/event.repository';
+import { Task } from '@/modules/onboarding/planning.model';
 
 export async function readWork(weddingId: string, session?: ClientSession) {
   const events = await WeddingEvent.find({ weddingId, removedAt: null })
@@ -22,11 +24,7 @@ export async function addWork(
   tasks: { title: string; templateKey: string; offsetDays: number; dueOn?: string }[],
   session: ClientSession,
 ) {
-  if (functions.length)
-    await WeddingEvent.insertMany(
-      functions.map((name) => ({ weddingId, name })),
-      { session },
-    );
+  await insertEventNames(weddingId, functions, session);
   if (tasks.length)
     await Task.insertMany(
       tasks.map((task) => ({ ...task, weddingId, dueMode: 'AUTO' })),

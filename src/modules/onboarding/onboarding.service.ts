@@ -1,5 +1,6 @@
 import 'server-only';
 import { applyWork, mergeDraft, draftWork, savedWork } from '@/modules/onboarding/planning.service';
+import { recomputeEventStartsAt } from '@/modules/events/event.repository';
 import { isDeepStrictEqual } from 'node:util';
 import { localDraftFor, updateLocalDraft } from '@/modules/auth/auth.service';
 import { addFounder, currentMembership } from '@/modules/members/member.service';
@@ -96,6 +97,7 @@ async function persist(
   plan: Plan,
   setup: Setup,
   dateChanged: boolean,
+  timeZoneChanged: boolean,
 ) {
   const userId = account.user.id;
   if (account.localOnly) {
@@ -120,6 +122,7 @@ async function persist(
       if (!(await updateWedding(member.weddingId, rev, plan, deadlines, session))) return false;
       if (setup.selection || dateChanged)
         await applyWork(member.weddingId, setup, dateChanged, session);
+      if (timeZoneChanged) await recomputeEventStartsAt(member.weddingId, plan.timeZone, session);
       return { saved: withWork(present(plan), await savedWork(member.weddingId, session)) };
     });
   } catch (error) {
@@ -176,7 +179,14 @@ export async function saveSetup(
   }
   if (!validWeddingDate(details, previous?.details))
     return { error: 'Choose a future wedding date or leave it undecided.' };
-  const result = await persist(account, rev, plan, setup, previous?.details.date !== details.date);
+  const result = await persist(
+    account,
+    rev,
+    plan,
+    setup,
+    previous?.details.date !== details.date,
+    Boolean(previous && previous.details.timeZone !== details.timeZone),
+  );
   if (!result) return conflict;
   return result;
 }

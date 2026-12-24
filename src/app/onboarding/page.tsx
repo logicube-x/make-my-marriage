@@ -5,6 +5,7 @@ import { SessionSync } from '@/modules/auth/components/session-sync';
 import { OnboardingFlow } from '@/modules/onboarding/components/onboarding-flow';
 import { cookies } from 'next/headers';
 import { saveOnboarding } from '@/app/onboarding/actions';
+import { listUpcomingEvents } from '@/modules/events/event.service';
 import { readSetup } from '@/modules/onboarding/onboarding.service';
 import { currentAccount, csrfToken, sessionName } from '@/server/auth/session';
 
@@ -22,6 +23,7 @@ export default async function OnboardingPage() {
         This wedding is unavailable.
       </main>
     );
+  const upcoming = saved && account.membership ? await listUpcomingEvents(account, 4) : null;
   const raw = (await cookies()).get(sessionName)?.value;
   if (!raw) redirect('/login');
 
@@ -33,6 +35,7 @@ export default async function OnboardingPage() {
         fullName={account.user.fullName}
         initialTime={requestTime()}
         initial={saved}
+        upcomingEvents={upcoming}
         saveAction={saveOnboarding.bind(null, csrfToken(raw))}
       />
     </div>

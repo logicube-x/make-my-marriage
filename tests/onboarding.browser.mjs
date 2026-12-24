@@ -94,7 +94,7 @@ test('verified setup reviews templates, retries, rotates the cookie and updates 
     assert.equal(await page.getByRole('switch').isChecked(), false);
     await page.route('**/onboarding', (route) => route.abort(), { times: 1 });
     await click('Create my wedding plan');
-    await page.getByRole('alert').waitFor();
+    await page.locator('main [role="alert"]').waitFor();
     await click('Retry');
     await dashboard();
     await page.getByText(/Saved plan · 5 functions · 0 tasks/).click();

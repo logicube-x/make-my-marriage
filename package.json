@@ -15,6 +15,8 @@
     "db:check": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-mongodb.mjs",
     "test:auth": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/auth.integration.mjs",
     "test:countdown": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/onboarding/wedding-countdown.test.mjs",
+    "test:events": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/events/event-time.test.mjs",
+    "test:events:integration": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/events.integration.mjs",
     "test:onboarding": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/onboarding.integration.mjs",
     "test:onboarding:browser": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/onboarding.browser.mjs",
     "lint": "eslint . --max-warnings=0",

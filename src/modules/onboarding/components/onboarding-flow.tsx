@@ -4,6 +4,7 @@ import { catchError } from 'next/error';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { RoleSelection } from '@/modules/onboarding/components/role-selection';
+import type { EventSummary } from '@/modules/events/event.types';
 import { WeddingDetails } from '@/modules/onboarding/components/wedding-details';
 import { WorkspacePreview } from '@/modules/onboarding/components/workspace-preview';
 import {
@@ -125,11 +126,13 @@ export function OnboardingFlow({
   fullName,
   initialTime,
   initial,
+  upcomingEvents,
   saveAction,
 }: {
   fullName: string;
   initialTime: number;
   initial: SavedSetup | null;
+  upcomingEvents?: { events: EventSummary[]; timeZone: string } | null;
   saveAction: SaveAction;
 }) {
   const [saved, setSaved] = useState(initial);
@@ -211,6 +214,7 @@ export function OnboardingFlow({
           details={details}
           tradition={tradition}
           work={saved?.work}
+          upcomingEvents={upcomingEvents}
           onEdit={setStep}
           saving={saving}
           error={error}

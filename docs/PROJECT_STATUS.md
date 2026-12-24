@@ -2,13 +2,14 @@
 
 ## Current status
 
-Wedding onboarding through Step 4.4 and the dashboard countdown (P1) are verified locally.
-**Open dashboard** on the account page returns to the saved wedding at `/onboarding`.
-Verified accounts create a wedding and membership on completion. Local auto-login accounts save a private
-development draft. The countdown uses the saved wedding date and time zone.
-Step 5.2 saves template selections, custom functions and optional checklists in MongoDB.
-The dashboard shows the saved plan after refresh. Individual event and task management,
-upcoming events and alerts are pending.
+Wedding onboarding through Step 4.4, the dashboard countdown (P1), template persistence
+(Step 5.2), Event Management (P4 / Step 5.3) and Dashboard Upcoming Events (P2) are verified
+locally. **Open dashboard** on the account page returns to `/onboarding`. Verified accounts
+create a wedding and membership on completion and manage functions under `/events` and
+`/events/[id]`, backed by `/api/v1/events`. Local auto-login accounts save a private
+development draft without a wedding membership. The countdown shows a live ticking timer
+using the saved wedding date and time zone. Important alerts (P3), individual task
+management (P5), guest invitations and remaining planning tools are pending.
 
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
 sessions. Open tabs update when the user signs in or out. Local signup signs users in
@@ -18,6 +19,24 @@ Live email delivery and deployed session cookies still need verification. Google
 password recovery and the remaining planning tools are pending. The homepage demo uses sample data.
 
 ## Milestone log
+
+### Event management and upcoming events (Step 5.3 / P2 & P4)
+
+**Complete · Verified locally · 2026-12-24**
+
+Verified weddings can list, create, edit and soft-remove individual functions at `/events`,
+open each function's mini-dashboard at `/events/[id]` and see upcoming scheduled functions
+on the Overview dashboard at `/onboarding`. The REST endpoints under `/api/v1/events`
+enforce verified session access, Origin/CSRF checks, wedding-scoped queries, strict input
+validation (rejecting `status`, `weddingId` and unknown fields), GeoJSON `[longitude, latitude]`
+venue coordinates, atomic revision conflicts (`409 REV_CONFLICT`) and live-day schedule
+edit protection (`403 LIVE_CHANGE_FORBIDDEN`).
+
+`WeddingEvent` moved to `src/modules/events/event.model.ts` as the single schema for the
+`events` collection, shared with onboarding template creation. Formatting, lint, strict
+type checking, production build, Events/countdown unit tests, auth, onboarding and Events
+MongoDB integration tests passed. Browser checks covered `/onboarding` flows. Task linking,
+household RSVP totals, photo albums and Admin Wedding Day Mode remain pending.
 
 ### Save wedding functions and checklist tasks (Step 5.2)
 

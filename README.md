@@ -110,6 +110,25 @@ and retention deadlines. For browser coverage, install Chromium once with
 `pnpm exec playwright install chromium` and run `pnpm test:onboarding:browser`.
 Both tests remove their temporary records on exit.
 
+## Manage wedding events
+
+Verified weddings manage individual functions at `/events` and open each function's
+mini-dashboard at `/events/[id]`. The Overview dashboard shows upcoming scheduled functions
+from MongoDB (`P2`). Dated functions appear chronologically first; undated functions stay in
+a separate **Date to be confirmed** section.
+
+The REST contract lives under `/api/v1/events` (`GET`, `POST`) and `/api/v1/events/[id]`
+(`GET`, `PATCH`, `DELETE`). Writes require `Origin` and `X-CSRF-Token` checks (from
+`GET /api/v1/auth/csrf?scope=TEAM`). `PATCH` and `DELETE` require the current `rev` and return
+`409 REV_CONFLICT` with `currentRev` on stale edits. Ordinary edits reject `status` and block
+schedule changes on an event happening today or `IN_PROGRESS` (`403 LIVE_CHANGE_FORBIDDEN`).
+Family coordinates are validated in latitude/longitude and stored as GeoJSON
+`[longitude, latitude]`.
+
+Run `pnpm test:events` for date/time and schema unit tests without a database, and
+`pnpm test:events:integration` against the running local server and development database to
+verify CRUD, cross-wedding isolation, revision conflicts and live-day guards.
+
 ## Commands
 
 Use the npm runner prefix above for any command if pnpm is unavailable on your PATH.

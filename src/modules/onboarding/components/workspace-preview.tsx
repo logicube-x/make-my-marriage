@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
+import { formatEventDate, formatEventTime, shortZoneLabel } from '@/modules/events/event-time';
+import type { EventSummary } from '@/modules/events/event.types';
 import { useMemo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Details, Tradition, SavedWork } from '@/modules/onboarding/onboarding.types';
 import { weddingCountdown } from '@/modules/onboarding/wedding-countdown';
@@ -127,6 +129,7 @@ export function WorkspacePreview({
   details,
   tradition,
   work,
+  upcomingEvents,
   onEdit,
   onSaveDetails,
   saving,
@@ -138,6 +141,7 @@ export function WorkspacePreview({
   details: Details;
   tradition: Tradition | null;
   work: SavedWork | undefined;
+  upcomingEvents?: { events: EventSummary[]; timeZone: string } | null | undefined;
   onEdit: (step: 2 | 3) => void;
   onSaveDetails: (details: Details, close: () => void) => void;
   saving: boolean;
@@ -236,15 +240,25 @@ export function WorkspacePreview({
           </div>
         </div>
         <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
-          {navigation.map(([icon, label], index) => (
-            <div
-              key={label}
-              aria-current={index === 0 ? 'page' : undefined}
-              className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
-            >
-              <Icon name={icon} /> {label}
-            </div>
-          ))}
+          {navigation.map(([icon, label], index) =>
+            label === 'Events' ? (
+              <Link
+                key={label}
+                href="/events"
+                className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
+              >
+                <Icon name={icon} /> {label}
+              </Link>
+            ) : (
+              <div
+                key={label}
+                aria-current={index === 0 ? 'page' : undefined}
+                className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
+              >
+                <Icon name={icon} /> {label}
+              </div>
+            ),
+          )}
           <button
             type="button"
             onClick={() => editDetails('details')}
@@ -296,6 +310,12 @@ export function WorkspacePreview({
               >
                 Planning template
               </button>
+              <Link
+                href="/events"
+                className="block w-full rounded-lg p-3 text-left hover:bg-primary-fixed/40"
+              >
+                Manage events
+              </Link>
             </div>
             <button
               type="button"
@@ -334,13 +354,21 @@ export function WorkspacePreview({
             <h2 className="min-w-0 font-display text-headline-md break-words">
               {greeting}, {fullName.split(' ')[0]}
             </h2>
-            <button
-              type="button"
-              onClick={() => onEdit(2)}
-              className="cursor-pointer text-label-lg text-primary-container underline underline-offset-4"
-            >
-              Edit setup
-            </button>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/events"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Events
+              </Link>
+              <button
+                type="button"
+                onClick={() => onEdit(2)}
+                className="cursor-pointer text-label-lg text-primary-container underline underline-offset-4"
+              >
+                Edit setup
+              </button>
+            </div>
           </div>
           <section
             aria-label="Wedding countdown"
@@ -370,6 +398,55 @@ export function WorkspacePreview({
           <p className="text-body-sm text-on-surface-variant">
             <strong>Wedding setup saved.</strong> You can return to this dashboard from My account.
           </p>
+          {upcomingEvents && (
+            <section
+              aria-labelledby="upcoming-events-heading"
+              className="rounded-xl border border-outline-variant bg-white p-5 shadow-sm sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="upcoming-events-heading" className="text-title-md text-primary">
+                  Upcoming events
+                </h2>
+                <Link
+                  href="/events"
+                  className="text-label-lg text-primary-container hover:underline"
+                >
+                  Manage events →
+                </Link>
+              </div>
+              {upcomingEvents.events.length === 0 ? (
+                <p className="mt-3 text-body-sm text-on-surface-variant">
+                  No dated events scheduled yet. Add dates in Events to see what comes next.
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-outline-variant/60">
+                  {upcomingEvents.events.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={`/events/${item.id}`}
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:bg-surface-container-low/60"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-primary">{item.name}</p>
+                          <p className="text-body-sm text-on-surface-variant">
+                            {item.venue?.name || 'Venue to be decided'}
+                          </p>
+                        </div>
+                        {item.localDate && (
+                          <span className="text-body-sm text-on-surface-variant tabular-nums">
+                            {formatEventDate(item.localDate)}
+                            {item.localTime
+                              ? ` · ${formatEventTime(item.localTime)} ${shortZoneLabel(upcomingEvents.timeZone)}`
+                              : ''}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           {work && (
             <details className="rounded-xl border border-outline-variant bg-white p-5 text-body-md">
               <summary className="cursor-pointer text-label-lg text-primary">
