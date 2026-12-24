@@ -421,6 +421,7 @@ export async function exchangeGuestLink(
   sourceKey: string,
 ): Promise<
   HouseholdServiceResult<{
+    kind: 'FAMILY' | 'STREAM';
     session: { value: string; expiresAt: Date };
   }>
 > {
@@ -456,8 +457,22 @@ export async function exchangeGuestLink(
   }
 
   const wedding = await readWedding(grant.weddingId);
+  if (!wedding) {
+    return {
+      ok: false,
+      status: 401,
+      code: 'LINK_EXPIRED',
+      message: 'This link is no longer available.',
+    };
+  }
+
+  if (grant.kind === 'STREAM') {
+    const session = await startGuestSession(grant.id, grant.expiresAt);
+    return { ok: true, data: { kind: 'STREAM', session } };
+  }
+
   const now = Date.now();
-  if (!wedding || (wedding.contactsEndAt && wedding.contactsEndAt.getTime() <= now)) {
+  if (wedding.contactsEndAt && wedding.contactsEndAt.getTime() <= now) {
     return {
       ok: false,
       status: 401,
@@ -480,7 +495,7 @@ export async function exchangeGuestLink(
     ? new Date(Math.min(grant.expiresAt.getTime(), wedding.contactsEndAt.getTime()))
     : grant.expiresAt;
   const session = await startGuestSession(grant.id, maxExpiry);
-  return { ok: true, data: { session } };
+  return { ok: true, data: { kind: 'FAMILY', session } };
 }
 
 export async function getGuestInvitation(

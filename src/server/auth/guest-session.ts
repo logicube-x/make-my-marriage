@@ -38,7 +38,10 @@ export const guestCookieOptions = {
 export const guestSessionSeconds = 7 * 24 * 60 * 60;
 const validToken = /^[A-Za-z0-9_-]{43}$/;
 
+export type GuestKind = 'FAMILY' | 'STREAM';
+
 export type GuestContext = {
+  kind: GuestKind;
   grantId: string;
   weddingId: string;
   householdId: string;
@@ -90,14 +93,34 @@ export async function resolveGuestSession(raw?: string): Promise<GuestContext | 
 
   const grant = await AccessGrant.findOne({
     _id: session.grantId,
-    kind: 'FAMILY',
+    kind: { $in: ['FAMILY', 'STREAM'] },
     revokedAt: null,
     expiresAt: { $gt: now },
   }).lean();
-  if (!grant || !grant.householdId || grant.inviteVersion == null) return null;
+  if (!grant) return null;
 
   const wedding = await readWedding(grant.weddingId.toString());
   if (!wedding) return null;
+
+  const couple = {
+    ...(wedding.couple?.brideName && { brideName: wedding.couple.brideName }),
+    ...(wedding.couple?.groomName && { groomName: wedding.couple.groomName }),
+  };
+
+  if (grant.kind === 'STREAM') {
+    return {
+      kind: 'STREAM',
+      grantId: grant._id.toString(),
+      weddingId: grant.weddingId.toString(),
+      householdId: '',
+      inviteVersion: 0,
+      timeZone: wedding.timeZone,
+      couple,
+      ...(wedding.weddingDate && { weddingDate: wedding.weddingDate }),
+    };
+  }
+
+  if (!grant.householdId || grant.inviteVersion == null) return null;
   if (wedding.contactsEndAt && wedding.contactsEndAt.getTime() <= now.getTime()) return null;
 
   const household = await Household.findOne({
@@ -110,15 +133,13 @@ export async function resolveGuestSession(raw?: string): Promise<GuestContext | 
   if (!household) return null;
 
   return {
+    kind: 'FAMILY',
     grantId: grant._id.toString(),
     weddingId: grant.weddingId.toString(),
     householdId: grant.householdId.toString(),
     inviteVersion: grant.inviteVersion,
     timeZone: wedding.timeZone,
-    couple: {
-      ...(wedding.couple?.brideName && { brideName: wedding.couple.brideName }),
-      ...(wedding.couple?.groomName && { groomName: wedding.couple.groomName }),
-    },
+    couple,
     ...(wedding.weddingDate && { weddingDate: wedding.weddingDate }),
   };
 }

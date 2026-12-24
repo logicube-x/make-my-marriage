@@ -13,7 +13,13 @@ try {
     { weddingId: 1, templateKey: 1 },
     { unique: true, partialFilterExpression: { templateKey: { $type: 'string' } } },
   );
-  console.log('Wedding, event and checklist indexes ready.');
+  await connection
+    .collection('weddings')
+    .createIndex(
+      { 'site.slug': 1 },
+      { unique: true, partialFilterExpression: { 'site.slug': { $type: 'string' } } },
+    );
+  console.log('Wedding, event, checklist and site indexes ready.');
 } catch {
   console.error('Could not create wedding indexes. Check access, duplicates and existing indexes.');
   process.exitCode = 1;

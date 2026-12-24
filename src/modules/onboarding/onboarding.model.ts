@@ -41,6 +41,21 @@ export const localDraftSchema = new Schema(
 );
 export type Plan = InferSchemaType<typeof localDraftSchema>;
 
+const siteSnapshotSchema = new Schema(
+  {
+    templateKey: { type: String, enum: ['classic', 'minimal', 'royal'], required: true },
+    theme: { type: String, enum: ['forest', 'marigold', 'ivory'], required: true },
+    couple: {
+      brideName: { type: String, maxlength: 100 },
+      groomName: { type: String, maxlength: 100 },
+    },
+    intro: { type: String, maxlength: 1000 },
+    thankYou: { type: String, maxlength: 1000 },
+    heroKey: { type: String, maxlength: 300 },
+  },
+  { _id: false },
+);
+
 const weddingSchema = new Schema(
   {
     ...planFields,
@@ -51,6 +66,33 @@ const weddingSchema = new Schema(
       default: 'DRAFT',
     },
     teamRev: { type: Number, required: true, default: 0, min: 0, validate: Number.isSafeInteger },
+    site: {
+      type: new Schema(
+        {
+          slug: {
+            type: String,
+            trim: true,
+            lowercase: true,
+            match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+            minlength: 3,
+            maxlength: 80,
+          },
+          draft: { type: siteSnapshotSchema },
+          published: { type: siteSnapshotSchema },
+          publishedAt: Date,
+        },
+        { _id: false },
+      ),
+    },
+    stream: {
+      type: new Schema(
+        {
+          youtubeId: { type: String, match: /^[A-Za-z0-9_-]{11}$/ },
+          enabled: { type: Boolean, default: false, required: true },
+        },
+        { _id: false },
+      ),
+    },
     contactsEndAt: Date,
     galleryEndAt: Date,
   },

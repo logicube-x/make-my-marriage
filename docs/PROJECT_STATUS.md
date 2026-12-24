@@ -2,13 +2,17 @@
 
 ## Current status
 
-Core planning, Team Members (`W3`) and Households, Private Links & Guest RSVP (`I1–I5`)
-are complete and verified locally: wedding onboarding through Step 4.4, dashboard countdown
-(`P1`), template persistence (Step 5.2), Event Management (`P4` / Step 5.3), Upcoming
-Events (`P2`), Task Management (`P5` / Step 5.4), Important Alerts (`P3`), Team Members
-(`W3`) and Guest Management / RSVP (`I1–I5`). Verified accounts manage functions at
-`/events`, tasks at `/tasks`, families at `/guests` and team invitations at `/team`.
-Guests follow private `/invite#token=...` links without creating accounts.
+Core planning, Team Members (`W3`), Households, Private Links & Guest RSVP (`I1–I5`),
+Expenses (`F1`), Admin Wedding Day Mode (`F3`) and Wedding Website & YouTube Live (`G1–G2`)
+are implemented and verified locally: wedding onboarding through Step 4.4, dashboard
+countdown (`P1`), template persistence (Step 5.2), Event Management (`P4` / Step 5.3),
+Upcoming Events (`P2`), Task Management (`P5` / Step 5.4), Important Alerts (`P3`), Team
+Members (`W3`), Guest Management / RSVP (`I1–I5`), Expenses (`F1`), Admin Wedding Day Mode
+(`F3`) and Wedding Website & YouTube Live (`G1–G2`). Verified accounts manage functions at
+`/events`, tasks at `/tasks`, families at `/guests`, team invitations at `/team`, actual INR
+payments at `/expenses`, website drafts/publishing at `/website`, YouTube Live & stream-only
+links at `/live-streaming` and (Admins only) live day-of controls at `/day`. Guests follow
+private `/invite#token=...` or `/watch#token=...` links without creating accounts.
 
 Testing and code review are complete for email signup, login, logout and MongoDB Atlas
 sessions. Open tabs update when the user signs in or out. Local dev supports
@@ -17,11 +21,80 @@ sessions. Open tabs update when the user signs in or out. Local dev supports
 verification. Production always requires email verification.
 
 Live email delivery and deployed session cookies still need verification. Resumable email
-campaigns (`E1–E3`), expenses (`F1`), vendors (`F2`), Wedding Day Mode (`F3`),
-website/stream/R2 photos (`G1–G4`), daily cron cleanup, Google sign-in and password
-recovery are pending. The homepage demo uses sample data.
+campaigns (`E1–E3`), vendors (`F2`), R2 photo albums/moderation (`G3–G4`), daily cron
+cleanup, Google sign-in and password recovery remain pending external provider credentials.
+The homepage demo uses sample data.
 
 ## Milestone log
+
+### Wedding website and YouTube Live (G1–G2)
+
+**Complete · Verified locally · 2026-12-25**
+
+Verified weddings can configure a private website draft, choose template (`classic`,
+`minimal`, `royal`) and theme (`forest`, `marigold`, `ivory`), preview live changes and
+publish an immutable snapshot at `/website`, backed by `GET`/`PUT /api/v1/site`,
+`POST /api/v1/site/publish` and `GET /api/v1/guest/site`. Added a unique partial index on
+`weddings.site.slug` via `pnpm db:wedding-indexes` (run on dev Atlas). Slugs identify a
+page but grant no access; draft edits remain invisible to guests until republished.
+
+Teams can configure an Unlisted YouTube Live URL, toggle **Watch live** visibility and
+manage revocable `STREAM`-only guest links at `/live-streaming`, backed by
+`GET`/`PUT /api/v1/stream`, `GET`/`POST /api/v1/links`, `DELETE /api/v1/links/[id]` and
+`GET /api/v1/guest/stream`. Stream-only links open at `/watch#token=...` and are strictly
+denied (`403`) on invitation, site and RSVP endpoints. Invited families on `/invite` now
+see the published site theme, intro, thank-you note and live **Watch live** strip when
+enabled. Hiding the stream omits `youtubeId` from guest responses and displays the privacy
+warning regarding forwarded Unlisted links. Hero photo upload awaits R2 storage.
+Formatting, lint, strict type checking, production build (41/41 routes), unit tests (21/21),
+Website/Live Streaming, Households, Wedding Day Mode and Expenses integration tests, and
+full desktop + mobile Chromium manual QA passed (fixed closed `<dialog>` `open:flex`
+occlusion on `/day`, replaced missing Material Symbols ligatures with inline SVGs, updated
+immediate post-onboarding Admin sidebar role, fixed `/website` mobile heading wrap and
+added same-tab `hashchange` handling on `/watch`).
+
+### Admin Wedding Day Mode (F3)
+
+**Complete · Verified locally · 2026-12-24**
+
+Admins can coordinate the wedding-day schedule at `/day`, backed by `GET /api/v1/day` and
+`PATCH /api/v1/day/events/[id]`. Access is strictly restricted to `ADMIN` members:
+Organisers receive `403 ADMIN_ONLY` on direct API requests and see a calm restricted card
+at `/day`.
+
+Admins can step across dated wedding functions in the wedding's time zone, update live
+status (`Scheduled`, `In progress`, `Completed`) and publish time/date delays via the
+native `<dialog>` drawer. Delays recompute `startsAt`, preserve all other functions and
+existing guest RSVPs, appear immediately on `/invite`, and return `affectedCount` with a
+direct link to `/guests?eventId=...`. While visible, `/day` auto-refreshes every 15 seconds,
+pauses in the background, and keeps the last loaded schedule with a Retry action if refresh
+fails. Email delay announcements await Resend configuration. Formatting, lint, strict type
+checking, production build (32/32 routes), unit tests (19/19) and Wedding Day Mode, Events,
+Expenses and Households integration tests, and Chromium manual QA passed.
+
+### Expenses — actual payments ledger (F1)
+
+**Complete · Verified locally · 2026-12-24**
+
+Verified weddings can record, edit, filter, paginate and remove actual completed INR
+payments at `/expenses`, backed by `GET`/`POST /api/v1/expenses` and
+`PATCH`/`DELETE /api/v1/expenses/[id]`. Amounts are entered as decimal INR, parsed with
+string arithmetic to avoid floating-point drift and stored as positive safe integer paise
+(`amountPaise`). The ledger tracks actual spending only—no budgets, remaining balances or
+"who owes whom" settlements.
+
+Added the `expenses` collection (`pnpm db:expense-indexes`, run on dev Atlas) with unique
+`[weddingId, requestId]` idempotency and `[weddingId, paidAt: -1, _id: -1]` cursor-paging
+indexes. Identical `POST` retries return `200` without duplicating, reused keys with
+different details return `409 REQUEST_CONFLICT`, and distinct keys allow matching payer and
+amount entries. `PATCH` and `DELETE` enforce optimistic `rev` checks (`409 REV_CONFLICT`
+with `currentRev`), `DELETE` requires `{ rev, confirm: true }` and returns `204`, and
+method filters plus cursor pagination always preserve the full wedding `totalPaise` and
+`paymentCount`.
+
+Wired real `/expenses` links across workspace sidebars and the mobile Overview quick link.
+Formatting, lint, strict type checking, production build (30/30 routes), unit tests (17/17)
+and all 6 MongoDB/HTTP integration suites, plus Chromium manual QA passed.
 
 ### Households, private links and guest RSVP (I1–I5)
 

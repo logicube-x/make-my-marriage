@@ -14,5 +14,5 @@ export const POST = guestRoute(
     response.cookies.set(guestSessionName, '', { ...guestCookieOptions, maxAge: 0 });
     return response;
   },
-  { requireCsrf: false },
+  { requireCsrf: false, allowedKinds: ['FAMILY', 'STREAM'] },
 );

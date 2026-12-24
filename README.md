@@ -173,6 +173,52 @@ household RSVP totals.
 Run `pnpm test:households` for unit tests and `pnpm test:households:integration` against the
 running local server and development database.
 
+## Track wedding expenses
+
+Run `pnpm db:expense-indexes` once per database before recording payments. It adds unique
+`[weddingId, requestId]` idempotency and `[weddingId, paidAt: -1, _id: -1]` pagination
+indexes on `expenses`.
+
+Verified weddings track actual completed INR payments at `/expenses` (backed by
+`/api/v1/expenses` and `/api/v1/expenses/[id]`). Amounts are stored as positive safe integer
+paise (`amountPaise`) without budgets or settlements. `POST` uses `requestId` for safe
+idempotent retries (`201` new, `200` identical replay, `409 REQUEST_CONFLICT` on mismatch).
+`PATCH` and `DELETE` enforce optimistic `rev` checks (`409 REV_CONFLICT`); `DELETE` requires
+`{ rev, confirm: true }` and returns `204`. Filtering by `method` and cursor pagination
+(`limit`, `cursor`) keep the full wedding `totalPaise` and `paymentCount`.
+
+Run `pnpm test:expenses` for unit tests and `pnpm test:expenses:integration` against the
+running local server and development database.
+
+## Admin Wedding Day Mode
+
+Admins coordinate live event status (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`) and day-of
+delays at `/day`, backed by `GET /api/v1/day` and `PATCH /api/v1/day/events/[id]`.
+Organisers receive `403 ADMIN_ONLY` on direct API calls and see a restricted notice at
+`/day`. Time changes recompute `startsAt` in the wedding's time zone, preserve existing
+RSVPs and other functions, appear immediately on `/invite` and show affected households
+with a pre-filtered link to `/guests?eventId=...`. While visible, `/day` refreshes every
+15 seconds and preserves the last schedule with a Retry control on connection failure.
+
+Run `pnpm test:day` for unit tests and `pnpm test:day:integration` against the running
+local server and development database.
+
+## Wedding website and YouTube Live
+
+Rerun `pnpm db:wedding-indexes` once per database to add the unique partial index on
+`weddings.site.slug`.
+
+Verified weddings edit and preview drafts at `/website` (`GET`/`PUT /api/v1/site`) and
+publish snapshots (`POST /api/v1/site/publish`). Guests with a `FAMILY` session read only
+published copy via `GET /api/v1/guest/site` inside `/invite`. Teams manage Unlisted
+YouTube Live settings and revocable `STREAM`-only links at `/live-streaming`
+(`GET`/`PUT /api/v1/stream`, `GET`/`POST /api/v1/links`, `DELETE /api/v1/links/[id]`).
+Stream-only links open at `/watch#token=...` and are strictly blocked (`403`) from reading
+invitations, website copy or RSVPs.
+
+Run `pnpm test:site` for unit tests and `pnpm test:site:integration` against the running
+local server and development database.
+
 ## Commands
 
 Use the npm runner prefix above for any command if pnpm is unavailable on your PATH.

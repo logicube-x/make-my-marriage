@@ -8,11 +8,19 @@ import { currentAccount } from '@/server/auth/session';
 
 export const metadata: Metadata = { title: 'Guest Management — Make My Marriage' };
 
-export default async function GuestsPage() {
+export default async function GuestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ eventId?: string }>;
+}) {
   const account = await currentAccount();
   if (!account) redirect('/login');
   const setup = await readSetup(account);
   if (!setup) redirect('/onboarding');
+  const resolvedSearchParams = await searchParams;
+  const rawEventId = resolvedSearchParams.eventId;
+  const initialEventFilter =
+    typeof rawEventId === 'string' && /^[a-f0-9]{24}$/.test(rawEventId) ? rawEventId : '';
 
   const names = [setup.details.bride.trim(), setup.details.groom.trim()].filter(Boolean);
   const weddingName = names.join(' & ') || 'Your wedding';
@@ -43,6 +51,7 @@ export default async function GuestsPage() {
         weddingDateLabel={weddingDateLabel}
         initials={initials}
         initialData={initialData}
+        initialEventFilter={initialEventFilter}
         localOnly={account.localOnly}
       />
     </>

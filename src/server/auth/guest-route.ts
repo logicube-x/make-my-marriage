@@ -6,6 +6,7 @@ import {
   matchesGuestCsrf,
   resolveGuestSession,
   type GuestContext,
+  type GuestKind,
 } from '@/server/auth/guest-session';
 import { validOrigin } from '@/server/security/origin';
 
@@ -70,7 +71,10 @@ export function guestRoute(
     body: Record<string, unknown>;
     raw: string;
   }) => Promise<NextResponse>,
-  { requireCsrf = true }: { requireCsrf?: boolean } = {},
+  {
+    requireCsrf = true,
+    allowedKinds = ['FAMILY'],
+  }: { requireCsrf?: boolean; allowedKinds?: readonly GuestKind[] } = {},
 ) {
   return async function handle(req: NextRequest) {
     const requestId = randomUUID();
@@ -89,6 +93,12 @@ export function guestRoute(
             401,
             'UNAUTHENTICATED',
             'Your invitation link expired or was replaced. Open the latest link sent to you.',
+          );
+        } else if (!allowedKinds.includes(guest.kind)) {
+          response = guestError(
+            403,
+            'FORBIDDEN',
+            'This link does not have permission to view this page.',
           );
         } else if (
           isWrite &&

@@ -7,6 +7,8 @@ import type {
   GuestReplyChoice,
   RsvpAnswer,
 } from '@/modules/households/household.types';
+import { siteTemplateMeta, siteThemeMeta } from '@/modules/site/site-themes';
+import type { GuestSiteData, GuestStreamData } from '@/modules/site/site.types';
 
 async function guestCsrfToken(): Promise<
   { ok: true; token: string } | { ok: false; status: number; message: string }
@@ -41,6 +43,8 @@ export function GuestInviteView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [invitation, setInvitation] = useState<GuestInvitationData | null>(null);
+  const [site, setSite] = useState<GuestSiteData | null>(null);
+  const [stream, setStream] = useState<GuestStreamData | null>(null);
   const [busyEventId, setBusyEventId] = useState<string | null>(null);
   const [eventMessage, setEventMessage] = useState<Record<string, EventFeedback>>({});
   const pendingExchangeRef = useRef<Promise<{ ok: true } | { ok: false; message: string }> | null>(
@@ -48,7 +52,11 @@ export function GuestInviteView() {
   );
 
   const loadInvitation = useCallback(async () => {
-    const response = await fetch('/api/v1/guest/invitation', { cache: 'no-store' });
+    const [response, siteRes, streamRes] = await Promise.all([
+      fetch('/api/v1/guest/invitation', { cache: 'no-store' }),
+      fetch('/api/v1/guest/site', { cache: 'no-store' }).catch(() => null),
+      fetch('/api/v1/guest/stream', { cache: 'no-store' }).catch(() => null),
+    ]);
     const payload = (await response.json().catch(() => ({}))) as {
       data?: GuestInvitationData;
       error?: { message?: string };
@@ -58,9 +66,23 @@ export function GuestInviteView() {
         payload.error?.message ?? 'This invitation link is invalid, expired, or has been replaced.',
       );
       setInvitation(null);
+      setSite(null);
+      setStream(null);
       return;
     }
     setInvitation(payload.data);
+    if (siteRes?.ok) {
+      const siteJson = (await siteRes.json().catch(() => ({}))) as { data?: GuestSiteData };
+      setSite(siteJson.data ?? null);
+    } else {
+      setSite(null);
+    }
+    if (streamRes?.ok) {
+      const streamJson = (await streamRes.json().catch(() => ({}))) as { data?: GuestStreamData };
+      setStream(streamJson.data ?? null);
+    } else {
+      setStream(null);
+    }
     setError('');
     setEventMessage({});
   }, []);
@@ -264,29 +286,65 @@ export function GuestInviteView() {
     );
   }
 
-  const coupleNames = [invitation.couple.brideName, invitation.couple.groomName]
-    .filter(Boolean)
-    .join(' & ');
+  const published = site?.published;
+  const themeStyle = siteThemeMeta[published?.theme ?? 'forest'];
+  const templateStyle = siteTemplateMeta[published?.templateKey ?? 'classic'];
+  const coupleSource =
+    published?.couple.brideName || published?.couple.groomName
+      ? published.couple
+      : invitation.couple;
+  const coupleNames = [coupleSource.brideName, coupleSource.groomName].filter(Boolean).join(' & ');
   const zone = shortZoneLabel(invitation.timeZone);
+  const introText =
+    invitation.cardStyle === 'NAMED' && invitation.contactName
+      ? `Dear ${invitation.contactName}, ${published?.intro || 'we would be honoured to celebrate with you.'}`
+      : published?.intro || 'We would be honoured to celebrate with you.';
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-surface p-5 sm:p-8">
-      <header className="rounded-2xl bg-primary-container p-6 text-center text-white shadow-sm sm:p-8">
-        <p className="text-label-sm tracking-widest text-primary-fixed-dim uppercase">
+      <header
+        className={`rounded-2xl p-6 shadow-sm sm:p-8 ${themeStyle.headerClass} ${templateStyle.alignClass} ${
+          published?.templateKey === 'royal' ? `border-2 ${themeStyle.frameClass}` : ''
+        }`}
+      >
+        <p className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}>
           Wedding Invitation
         </p>
         <h1 className="mt-2 font-display text-headline-lg">{coupleNames || 'Join us'}</h1>
         {invitation.weddingDate && (
-          <p className="mt-1 text-body-md text-primary-fixed">
+          <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
             {formatEventDate(invitation.weddingDate)}
           </p>
         )}
-        <p className="mt-3 text-body-sm text-primary-fixed/90">
-          {invitation.cardStyle === 'NAMED' && invitation.contactName
-            ? `Dear ${invitation.contactName}, we would be honoured to celebrate with you.`
-            : 'We would be honoured to celebrate with you.'}
+        <p className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}>
+          {introText}
         </p>
       </header>
+
+      {stream?.enabled && (
+        <section
+          aria-label="Live stream"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary-fixed bg-secondary-container/50 p-5 shadow-ambient"
+        >
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 text-label-sm font-semibold tracking-wider text-primary uppercase">
+              <span aria-hidden="true" className="size-2 rounded-full bg-primary-container" />
+              Watch live
+            </p>
+            <p className="mt-1 text-body-sm text-primary">
+              Join the ceremony live on YouTube. No account required.
+            </p>
+          </div>
+          <a
+            href={stream.watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white hover:bg-primary"
+          >
+            Watch on YouTube ↗
+          </a>
+        </section>
+      )}
 
       <section aria-label="Your invited functions" className="space-y-4">
         {invitation.events.map((ev) => {
@@ -361,6 +419,20 @@ export function GuestInviteView() {
           );
         })}
       </section>
+
+      {published?.thankYou && (
+        <section
+          aria-label="Thank you note"
+          className="rounded-2xl border border-outline-variant bg-white p-5 text-center shadow-ambient"
+        >
+          <p className="text-label-sm font-semibold tracking-widest text-primary-container uppercase">
+            Thank you
+          </p>
+          <p className="mt-2 whitespace-pre-line text-body-sm text-on-surface-variant">
+            {published.thankYou}
+          </p>
+        </section>
+      )}
 
       <footer className="pb-6 text-center text-body-sm text-on-surface-variant">
         You can update your reply anytime before the wedding. No account required.

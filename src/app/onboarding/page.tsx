@@ -41,6 +41,7 @@ export default async function OnboardingPage() {
         initial={saved}
         upcomingEvents={upcoming}
         alerts={alerts}
+        teamRole={account.membership?.role ?? null}
         saveAction={saveOnboarding.bind(null, csrfToken(raw))}
       />
     </div>

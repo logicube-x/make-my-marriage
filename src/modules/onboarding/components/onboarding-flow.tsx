@@ -130,6 +130,7 @@ export function OnboardingFlow({
   initial,
   upcomingEvents,
   alerts,
+  teamRole,
   saveAction,
 }: {
   fullName: string;
@@ -137,6 +138,7 @@ export function OnboardingFlow({
   initial: SavedSetup | null;
   upcomingEvents?: { events: EventSummary[]; timeZone: string } | null | undefined;
   alerts?: TaskAlertsData | null | undefined;
+  teamRole?: 'ORGANISER' | 'ADMIN' | null | undefined;
   saveAction: SaveAction;
 }) {
   const router = useRouter();
@@ -222,6 +224,9 @@ export function OnboardingFlow({
           work={saved?.work}
           upcomingEvents={upcomingEvents}
           alerts={alerts}
+          teamRole={
+            teamRole ?? (saved ? (saved.creator === 'RELATIVE' ? 'ADMIN' : 'ORGANISER') : null)
+          }
           onEdit={setStep}
           saving={saving}
           error={error}

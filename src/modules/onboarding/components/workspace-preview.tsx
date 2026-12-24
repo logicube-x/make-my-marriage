@@ -45,6 +45,21 @@ function Icon({ name }: { name: string }) {
       </span>
     );
   }
+  if (name === 'schedule') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-5 shrink-0 fill-none stroke-current"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+    );
+  }
   return (
     <span aria-hidden="true" className="symbol text-[21px]">
       {name}
@@ -126,6 +141,7 @@ export function WorkspacePreview({
   work,
   upcomingEvents,
   alerts,
+  teamRole,
   onEdit,
   onSaveDetails,
   saving,
@@ -139,6 +155,7 @@ export function WorkspacePreview({
   work: SavedWork | undefined;
   upcomingEvents?: { events: EventSummary[]; timeZone: string } | null | undefined;
   alerts?: TaskAlertsData | null | undefined;
+  teamRole?: 'ORGANISER' | 'ADMIN' | null | undefined;
   onEdit: (step: 2 | 3) => void;
   onSaveDetails: (details: Details, close: () => void) => void;
   saving: boolean;
@@ -240,7 +257,10 @@ export function WorkspacePreview({
           {navigation.map(([icon, label], index) =>
             label === 'Events' ||
             label === 'Tasks' ||
+            label === 'Expenses' ||
             label === 'Guest Management' ||
+            label === 'Wedding Website' ||
+            label === 'Live Streaming' ||
             label === 'Team Members' ? (
               <Link
                 key={label}
@@ -249,9 +269,15 @@ export function WorkspacePreview({
                     ? '/events'
                     : label === 'Tasks'
                       ? '/tasks'
-                      : label === 'Guest Management'
-                        ? '/guests'
-                        : '/team'
+                      : label === 'Expenses'
+                        ? '/expenses'
+                        : label === 'Guest Management'
+                          ? '/guests'
+                          : label === 'Wedding Website'
+                            ? '/website'
+                            : label === 'Live Streaming'
+                              ? '/live-streaming'
+                              : '/team'
                 }
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >
@@ -266,6 +292,14 @@ export function WorkspacePreview({
                 <Icon name={icon} /> {label}
               </div>
             ),
+          )}
+          {teamRole === 'ADMIN' && (
+            <Link
+              href="/day"
+              className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
+            >
+              <Icon name="schedule" /> Wedding Day Mode
+            </Link>
           )}
           <button
             type="button"
@@ -382,10 +416,28 @@ export function WorkspacePreview({
                 Tasks
               </Link>
               <Link
+                href="/expenses"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Expenses
+              </Link>
+              <Link
                 href="/guests"
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
               >
                 Guests
+              </Link>
+              <Link
+                href="/website"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Website
+              </Link>
+              <Link
+                href="/live-streaming"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Live
               </Link>
               <Link
                 href="/team"
@@ -393,6 +445,14 @@ export function WorkspacePreview({
               >
                 Team
               </Link>
+              {teamRole === 'ADMIN' && (
+                <Link
+                  href="/day"
+                  className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+                >
+                  Day Mode
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => onEdit(2)}

@@ -275,12 +275,22 @@ export async function findActiveFamilyGrantByDigest(tokenDigest: string) {
   const now = new Date();
   const grant = await AccessGrant.findOne({
     tokenDigest,
-    kind: 'FAMILY',
+    kind: { $in: ['FAMILY', 'STREAM'] },
     revokedAt: null,
     expiresAt: { $gt: now },
   }).lean();
-  if (!grant || !grant.householdId || grant.inviteVersion == null) return null;
+  if (!grant) return null;
+  if (grant.kind === 'STREAM') {
+    return {
+      kind: 'STREAM' as const,
+      id: grant._id.toString(),
+      weddingId: grant.weddingId.toString(),
+      expiresAt: grant.expiresAt,
+    };
+  }
+  if (!grant.householdId || grant.inviteVersion == null) return null;
   return {
+    kind: 'FAMILY' as const,
     id: grant._id.toString(),
     weddingId: grant.weddingId.toString(),
     householdId: grant.householdId.toString(),

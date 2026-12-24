@@ -13,13 +13,13 @@ const navItems = [
   { icon: 'dashboard', label: 'Overview', href: '/onboarding', active: false },
   { icon: 'event', label: 'Events', href: '/events', active: true },
   { icon: 'check_circle', label: 'Tasks', href: '/tasks', active: false },
-  { icon: 'payments', label: 'Expenses', href: null, active: false },
+  { icon: 'payments', label: 'Expenses', href: '/expenses', active: false },
   { icon: 'storefront', label: 'Vendors', href: null, active: false },
   { icon: 'group', label: 'Guest Management', href: '/guests', active: false },
   { icon: 'mail', label: 'Invitations', href: null, active: false },
-  { icon: 'language', label: 'Wedding Website', href: null, active: false },
+  { icon: 'language', label: 'Wedding Website', href: '/website', active: false },
   { icon: 'photo_library', label: 'Photo Gallery', href: null, active: false },
-  { icon: 'live_tv', label: 'Live Streaming', href: null, active: false },
+  { icon: 'live_tv', label: 'Live Streaming', href: '/live-streaming', active: false },
   { icon: 'diversity_3', label: 'Team Members', href: '/team', active: false },
 ] as const;
 

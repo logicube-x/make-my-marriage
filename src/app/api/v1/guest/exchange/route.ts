@@ -26,7 +26,10 @@ export async function POST(req: NextRequest) {
         if (!result.ok) {
           response = guestError(result.status, result.code, result.message);
         } else {
-          response = NextResponse.json({ data: { authenticated: true } }, { status: 200 });
+          response = NextResponse.json(
+            { data: { authenticated: true, kind: result.data.kind } },
+            { status: 200 },
+          );
           response.cookies.set(guestSessionName, result.data.session.value, {
             ...guestCookieOptions,
             expires: result.data.session.expiresAt,

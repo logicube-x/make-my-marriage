@@ -15,13 +15,13 @@ const navItems = [
   { icon: 'dashboard', label: 'Overview', href: '/onboarding', active: false },
   { icon: 'event', label: 'Events', href: '/events', active: false },
   { icon: 'check_circle', label: 'Tasks', href: '/tasks', active: false },
-  { icon: 'payments', label: 'Expenses', href: null, active: false },
+  { icon: 'payments', label: 'Expenses', href: '/expenses', active: false },
   { icon: 'storefront', label: 'Vendors', href: null, active: false },
   { icon: 'group', label: 'Guest Management', href: '/guests', active: true },
   { icon: 'mail', label: 'Invitations', href: null, active: false },
-  { icon: 'language', label: 'Wedding Website', href: null, active: false },
+  { icon: 'language', label: 'Wedding Website', href: '/website', active: false },
   { icon: 'photo_library', label: 'Photo Gallery', href: null, active: false },
-  { icon: 'live_tv', label: 'Live Streaming', href: null, active: false },
+  { icon: 'live_tv', label: 'Live Streaming', href: '/live-streaming', active: false },
   { icon: 'diversity_3', label: 'Team Members', href: '/team', active: false },
 ] as const;
 
@@ -196,6 +196,7 @@ export function GuestsView({
   weddingDateLabel,
   initials,
   initialData,
+  initialEventFilter = '',
   localOnly,
 }: {
   fullName: string;
@@ -203,11 +204,14 @@ export function GuestsView({
   weddingDateLabel: string;
   initials: string;
   initialData: HouseholdListData;
+  initialEventFilter?: string;
   localOnly: boolean;
 }) {
   const [items, setItems] = useState(initialData.items);
   const [search, setSearch] = useState('');
-  const [eventFilter, setEventFilter] = useState('');
+  const [eventFilter, setEventFilter] = useState(() =>
+    initialData.events.some((event) => event.id === initialEventFilter) ? initialEventFilter : '',
+  );
   const [answerFilter, setAnswerFilter] = useState<'' | RsvpAnswer>('');
   const [drawer, setDrawer] = useState<{
     open: boolean;
