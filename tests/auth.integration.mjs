@@ -12,6 +12,7 @@ const fields = { ...credentials, fullName: 'Test Planner' };
 const headers = { origin, 'content-type': 'application/json' };
 const mailFiles = [];
 const autoLogin = process.env.AUTH_DEV_AUTO_LOGIN === '1';
+const autoVerify = process.env.AUTH_DEV_AUTO_VERIFY === '1';
 const post = (route, body, cookie = '', extra = {}) =>
   fetch(url + route, {
     method: 'POST',
@@ -44,7 +45,7 @@ function cookieOf(response) {
 test('MongoDB email registration, verification, login and revocation', async () => {
   assert.ok(
     /dev|local|test/i.test(process.env.MONGODB_DB_NAME ?? '') &&
-      (autoLogin || process.env.AUTH_LOCAL_MAIL === '1') &&
+      (autoLogin || autoVerify || process.env.AUTH_LOCAL_MAIL === '1') &&
       !process.env.RESEND_API_KEY,
     'Only run with development MongoDB and local authentication',
   );
@@ -59,13 +60,20 @@ test('MongoDB email registration, verification, login and revocation', async () 
     assert.equal((await post('register', { ...fields, role: 'ADMIN' })).status, 400);
     assert.equal((await post('register', { ...fields, password: 'short' })).status, 400);
     const signup = await post('register', fields);
-    assert.equal(signup.status, autoLogin ? 200 : 202);
+    assert.equal(signup.status, autoLogin || autoVerify ? 200 : 202);
     const data = await signup.json();
     assert.equal(data.requestId, signup.headers.get('x-request-id'));
     const user = await users.findOne({ emailKey: email });
     assert.ok(user?.passwordHash.startsWith('$argon2id$') && !user.password);
     const signupCookie = cookieOf(signup);
-    if (autoLogin) {
+    if (autoVerify) {
+      assert.equal(data.data.authenticated, true);
+      assert.equal(data.data.delivery, undefined);
+      assert.ok(!user.verification && user.verifiedAt);
+      assert.equal((await read('me', signupCookie)).status, 200);
+      const verifiedSession = await sessions.findOne({ userId: user._id });
+      assert.equal(verifiedSession.localOnly, false);
+    } else if (autoLogin) {
       assert.equal(data.data.authenticated, true);
       assert.equal(data.data.delivery, undefined);
       assert.ok(!user.verification && !user.verifiedAt);
@@ -93,12 +101,12 @@ test('MongoDB email registration, verification, login and revocation', async () 
     assert.equal(
       (await post('register', { ...fields, password: randomUUID(), email: email.toUpperCase() }))
         .status,
-      autoLogin ? 409 : 202,
+      autoLogin || autoVerify ? 409 : 202,
     );
     assert.equal(await users.countDocuments({ emailKey: email }), 1);
     assert.equal((await post('login', { ...credentials, password: 'incorrect' })).status, 401);
-    const first = await post('login', credentials, autoLogin ? signupCookie : '');
-    if (autoLogin) assert.equal((await read('me', signupCookie)).status, 401);
+    const first = await post('login', credentials, autoLogin || autoVerify ? signupCookie : '');
+    if (autoLogin || autoVerify) assert.equal((await read('me', signupCookie)).status, 401);
     assert.equal(first.status, 200);
     const old = cookieOf(first);
     const current = cookieOf(await post('login', credentials, old));

@@ -4,10 +4,20 @@ import type { Plan } from '@/modules/onboarding/onboarding.model';
 import { User } from '@/modules/auth/auth.model';
 import { connectMongoDB } from '@/server/mongodb';
 
-export async function createLocalAccount(emailKey: string, fullName: string, passwordHash: string) {
+export async function createLocalAccount(
+  emailKey: string,
+  fullName: string,
+  passwordHash: string,
+  verifiedAt?: Date,
+) {
   await connectMongoDB();
   try {
-    return await User.create({ emailKey, fullName, passwordHash });
+    return await User.create({
+      emailKey,
+      fullName,
+      passwordHash,
+      ...(verifiedAt && { verifiedAt }),
+    });
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 11000) return null;
     throw error;

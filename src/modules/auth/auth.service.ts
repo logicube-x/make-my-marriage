@@ -20,12 +20,38 @@ export function localSignInEnabled() {
   );
 }
 
+export function devAutoVerifyEnabled() {
+  return (
+    process.env.NODE_ENV === 'development' &&
+    process.env.AUTH_DEV_AUTO_VERIFY === '1' &&
+    process.env.VERCEL !== '1'
+  );
+}
+
 export async function register(
   email: string,
   fullName: string,
   password: string,
   reference: string,
 ) {
+  if (devAutoVerifyEnabled()) {
+    const user = await createLocalAccount(
+      email,
+      fullName,
+      await hashPassword(password),
+      new Date(),
+    );
+    if (user)
+      return {
+        status: 'signed-in',
+        userId: user._id.toString(),
+        sessionVersion: user.sessionVersion,
+        localOnly: false,
+      } as const;
+    const existing = await authenticate(email, password);
+    if (existing.status === 'signed-in') return existing;
+    return { status: 'duplicate' } as const;
+  }
   if (localSignInEnabled()) {
     const user = await createLocalAccount(email, fullName, await hashPassword(password));
     if (user)
