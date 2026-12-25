@@ -9,7 +9,7 @@ export const GET = teamRoute('/api/v1/links', async ({ account }) => {
 });
 
 export const POST = teamRoute('/api/v1/links', async ({ account, body, req }) => {
-  const origin = process.env.APP_ORIGIN?.replace(/\/$/, '') || req.nextUrl.origin;
+  const origin = (process.env.APP_ORIGIN?.trim() || req.nextUrl.origin).replace(/\/+$/, '');
   const result = await createStreamLink(account, body, origin);
   if (!result.ok) return fromServiceFailure(result);
   return NextResponse.json({ data: result.data }, { status: 201 });

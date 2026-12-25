@@ -51,8 +51,9 @@ export type GuestContext = {
   weddingDate?: string;
 };
 
-export async function startGuestSession(grantId: string, maxExpiresAt: Date) {
+export async function startGuestSession(grantId: string, maxExpiresAt: Date, previous?: string) {
   await connectMongoDB();
+  if (previous && validToken.test(previous)) await revokeGuestSession(previous);
   const raw = token();
   const capped = Math.min(Date.now() + guestSessionSeconds * 1000, maxExpiresAt.getTime());
   const expiresAt = new Date(capped);

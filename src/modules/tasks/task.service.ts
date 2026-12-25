@@ -102,20 +102,25 @@ export async function listTasks(
     };
   }
 
-  const [allTasks, filteredTasks, events, members] = await Promise.all([
+  const [allTasks, events, members] = await Promise.all([
     findTasks(scope.weddingId),
-    Object.keys(parsedFilter.filter).length
-      ? findTasks(scope.weddingId, parsedFilter.filter)
-      : Promise.resolve(null),
     findActiveEvents(scope.weddingId),
     listWeddingMembers(scope.weddingId),
   ]);
+
+  const filter = parsedFilter.filter;
+  const filteredTasks = allTasks.filter((task) => {
+    if (filter.status && task.status !== filter.status) return false;
+    if (filter.eventId && task.eventId !== filter.eventId) return false;
+    if (filter.assigneeId && task.assigneeId !== filter.assigneeId) return false;
+    return true;
+  });
 
   const today = localTodayInZone(scope.timeZone);
   const eventNames = new Map(events.map((item) => [item.id, item.name]));
   const memberNames = new Map(members.map((item) => [item.id, item.fullName]));
 
-  const items = (filteredTasks ?? allTasks)
+  const items = filteredTasks
     .slice()
     .sort(compareTasks)
     .map((task) => toTaskItem(task, eventNames, memberNames, today));
@@ -203,8 +208,9 @@ export async function createTask(
 
   let assigneeName: string | undefined;
   if (parsed.data.assigneeId) {
-    const validMember = await memberExistsInWedding(scope.weddingId, parsed.data.assigneeId);
-    if (!validMember) {
+    const members = await listWeddingMembers(scope.weddingId);
+    const matched = members.find((item) => item.id === parsed.data.assigneeId);
+    if (!matched) {
       return {
         ok: false,
         status: 404,
@@ -212,8 +218,7 @@ export async function createTask(
         message: 'Selected team member was not found in this wedding.',
       };
     }
-    const members = await listWeddingMembers(scope.weddingId);
-    assigneeName = members.find((item) => item.id === parsed.data.assigneeId)?.fullName;
+    assigneeName = matched.fullName;
   }
 
   const created = await insertTask(scope.weddingId, {

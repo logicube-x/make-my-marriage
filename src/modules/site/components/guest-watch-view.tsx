@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatEventDate } from '@/modules/events/event-time';
 import type { GuestStreamData } from '@/modules/site/site.types';
 
@@ -8,16 +8,20 @@ export function GuestWatchView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [stream, setStream] = useState<GuestStreamData | null>(null);
+  const pendingExchangeRef = useRef<Promise<{ ok: true } | { ok: false; message: string }> | null>(
+    null,
+  );
 
-  const load = useCallback(async (rawHash: string) => {
+  const load = useCallback(async (rawHash: string, isActive: () => boolean) => {
     const params = new URLSearchParams(rawHash.startsWith('#') ? rawHash.slice(1) : rawHash);
     const token = params.get('token');
     if (rawHash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
-    try {
-      if (token) {
+    if (token) {
+      setLoading(true);
+      const exchangePromise = (async (): Promise<{ ok: true } | { ok: false; message: string }> => {
         const exchange = await fetch('/api/v1/guest/exchange', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -27,17 +31,37 @@ export function GuestWatchView() {
           const payload = (await exchange.json().catch(() => ({}))) as {
             error?: { message?: string };
           };
-          setError(payload.error?.message ?? 'This stream link is invalid, expired, or revoked.');
-          setStream(null);
+          return {
+            ok: false,
+            message: payload.error?.message ?? 'This stream link is invalid, expired, or revoked.',
+          };
+        }
+        return { ok: true };
+      })();
+      pendingExchangeRef.current = exchangePromise;
+    }
+
+    try {
+      if (pendingExchangeRef.current) {
+        const result = await pendingExchangeRef.current;
+        if (!result.ok) {
+          if (isActive()) {
+            setError(result.message);
+            setStream(null);
+            setLoading(false);
+          }
           return;
         }
+        if (isActive()) pendingExchangeRef.current = null;
       }
 
+      if (!isActive()) return;
       const response = await fetch('/api/v1/guest/stream', { cache: 'no-store' });
       const payload = (await response.json().catch(() => ({}))) as {
         data?: GuestStreamData;
         error?: { message?: string };
       };
+      if (!isActive()) return;
       if (!response.ok || !payload.data) {
         setError(payload.error?.message ?? 'This stream link is invalid, expired, or revoked.');
         setStream(null);
@@ -46,23 +70,26 @@ export function GuestWatchView() {
       setStream(payload.data);
       setError('');
     } catch {
-      setError('Connection failed. Please reopen your stream link.');
+      if (isActive()) setError('Connection failed. Please reopen your stream link.');
     } finally {
-      setLoading(false);
+      if (isActive()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load(window.location.hash);
+    let active = true;
+    void load(window.location.hash, () => active);
 
     function onHashChange() {
       if (window.location.hash) {
-        setLoading(true);
-        void load(window.location.hash);
+        void load(window.location.hash, () => active);
       }
     }
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    return () => {
+      active = false;
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, [load]);
 
   if (loading) {

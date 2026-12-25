@@ -23,10 +23,11 @@ import type {
   EventVenue,
 } from '@/modules/events/event.types';
 import { aggregateRsvpCountsByEvent } from '@/modules/households/household.repository';
-import { readWedding } from '@/modules/onboarding/onboarding.repository';
+import { promoteWeddingToActive, readWedding } from '@/modules/onboarding/onboarding.repository';
 import {
   countPendingTasksByEvent,
   findTasksForEvent,
+  hasCompletedTask,
   unlinkTasksForEvent,
 } from '@/modules/tasks/task.repository';
 import type { TeamAccount } from '@/server/auth/session';
@@ -87,6 +88,7 @@ async function resolveWeddingScope(account: TeamAccount) {
     ok: true as const,
     weddingId: account.membership.weddingId,
     timeZone: wedding.timeZone,
+    state: wedding.state,
   };
 }
 
@@ -202,6 +204,10 @@ export async function createEvent(
     ...parsed.data,
     ...(startsAt && { startsAt }),
   });
+
+  if (scope.state === 'DRAFT' && (await hasCompletedTask(scope.weddingId))) {
+    await promoteWeddingToActive(scope.weddingId);
+  }
 
   return {
     ok: true,

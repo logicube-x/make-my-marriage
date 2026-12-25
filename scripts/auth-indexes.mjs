@@ -12,6 +12,7 @@ try {
   const sessions = connection.collection('sessions');
   await sessions.createIndex({ tokenDigest: 1 }, { unique: true });
   await sessions.createIndex({ userId: 1 });
+  await sessions.createIndex({ grantId: 1 });
   await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await connection
     .collection('authRateLimits')

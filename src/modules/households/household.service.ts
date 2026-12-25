@@ -419,6 +419,7 @@ export async function removeHousehold(
 export async function exchangeGuestLink(
   body: Record<string, unknown>,
   sourceKey: string,
+  previousGuestToken?: string,
 ): Promise<
   HouseholdServiceResult<{
     kind: 'FAMILY' | 'STREAM';
@@ -467,7 +468,7 @@ export async function exchangeGuestLink(
   }
 
   if (grant.kind === 'STREAM') {
-    const session = await startGuestSession(grant.id, grant.expiresAt);
+    const session = await startGuestSession(grant.id, grant.expiresAt, previousGuestToken);
     return { ok: true, data: { kind: 'STREAM', session } };
   }
 
@@ -494,7 +495,7 @@ export async function exchangeGuestLink(
   const maxExpiry = wedding.contactsEndAt
     ? new Date(Math.min(grant.expiresAt.getTime(), wedding.contactsEndAt.getTime()))
     : grant.expiresAt;
-  const session = await startGuestSession(grant.id, maxExpiry);
+  const session = await startGuestSession(grant.id, maxExpiry, previousGuestToken);
   return { ok: true, data: { kind: 'FAMILY', session } };
 }
 

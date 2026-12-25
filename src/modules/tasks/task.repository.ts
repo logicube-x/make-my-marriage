@@ -165,3 +165,9 @@ export async function unlinkTasksForEvent(
 ) {
   await Task.updateMany({ weddingId, eventId }, { $unset: { eventId: 1 } }, { session });
 }
+
+export async function hasCompletedTask(weddingId: string): Promise<boolean> {
+  await connectMongoDB();
+  const count = await Task.countDocuments({ weddingId, status: 'COMPLETED' });
+  return count > 0;
+}

@@ -18,11 +18,13 @@ export async function POST(req: NextRequest) {
       if (!parsed.ok) {
         response = parsed.response;
       } else {
-        const source =
+        const forwarded =
           process.env.VERCEL === '1'
-            ? (req.headers.get('x-vercel-forwarded-for') ?? 'shared')
-            : 'shared';
-        const result = await exchangeGuestLink(parsed.body, source);
+            ? req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
+            : undefined;
+        const source = forwarded || 'shared';
+        const previousGuestToken = req.cookies.get(guestSessionName)?.value;
+        const result = await exchangeGuestLink(parsed.body, source, previousGuestToken);
         if (!result.ok) {
           response = guestError(result.status, result.code, result.message);
         } else {
