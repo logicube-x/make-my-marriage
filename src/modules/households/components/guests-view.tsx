@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { AdminDayModeLink } from '@/components/admin-day-mode-link';
+import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { teamCsrfToken } from '@/modules/events/components/event-drawer';
@@ -198,6 +200,7 @@ export function GuestsView({
   initialData,
   initialEventFilter = '',
   localOnly,
+  showDayMode = false,
 }: {
   fullName: string;
   weddingName: string;
@@ -206,6 +209,7 @@ export function GuestsView({
   initialData: HouseholdListData;
   initialEventFilter?: string;
   localOnly: boolean;
+  showDayMode?: boolean;
 }) {
   const [items, setItems] = useState(initialData.items);
   const [search, setSearch] = useState('');
@@ -384,9 +388,13 @@ export function GuestsView({
                 aria-current={item.active ? 'page' : undefined}
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
               >
-                <span aria-hidden="true" className="symbol text-[21px]">
-                  {item.icon}
-                </span>
+                {item.icon === 'live_tv' ? (
+                  <LiveStreamIcon />
+                ) : (
+                  <span aria-hidden="true" className="symbol text-[21px]">
+                    {item.icon}
+                  </span>
+                )}
                 {item.label}
               </Link>
             ) : (
@@ -398,6 +406,7 @@ export function GuestsView({
               </div>
             ),
           )}
+          {showDayMode && <AdminDayModeLink />}
         </nav>
         <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">
           Help &amp; Support

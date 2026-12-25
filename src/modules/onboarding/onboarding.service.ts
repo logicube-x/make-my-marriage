@@ -66,6 +66,28 @@ export async function readSetup(account: TeamAccount) {
   return plan ? dashboard(account, plan) : null;
 }
 
+/**
+ * Lightweight header-only read used by workspace sub-pages that do not display saved onboarding
+ * work, avoiding two extra database round trips on every sidebar navigation.
+ */
+export async function readWorkspaceMeta(account: TeamAccount) {
+  const plan = await currentPlan(account);
+  if (!plan) return null;
+  const saved = present(plan);
+  const names = [saved.details.bride.trim(), saved.details.groom.trim()].filter(Boolean);
+  return {
+    weddingName: names.join(' & ') || 'Your wedding',
+    initials: names.map((name) => name[0]).join('&') || '♡',
+    weddingDateLabel:
+      saved.details.date && !saved.details.undecided
+        ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(
+            new Date(saved.details.date + 'T00:00:00Z'),
+          )
+        : 'Date not decided yet',
+    details: saved.details,
+  };
+}
+
 // Add calendar days/months first, then resolve midnight in the wedding's zone.
 function deadlinesFor(plan: Plan) {
   if (!plan.weddingDate) return null;

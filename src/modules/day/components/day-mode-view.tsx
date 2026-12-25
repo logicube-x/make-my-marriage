@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { useCallback, useEffect, useState } from 'react';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { DayDelayDrawer } from '@/modules/day/components/day-delay-drawer';
@@ -72,9 +73,13 @@ function WorkspaceSidebar({
               href={item.href}
               className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
             >
-              <span aria-hidden="true" className="symbol text-[21px]">
-                {item.icon}
-              </span>
+              {item.icon === 'live_tv' ? (
+                <LiveStreamIcon />
+              ) : (
+                <span aria-hidden="true" className="symbol text-[21px]">
+                  {item.icon}
+                </span>
+              )}
               {item.label}
             </Link>
           ) : (
@@ -412,6 +417,24 @@ function AdminDayModeContent({
       message: `${result.event.name} updated to ${newTimeLabel} · ${affectedText}.`,
     });
     const targetDate = result.event.localDate ?? selectedDate;
+    setData((current) => {
+      const updatedEvents =
+        targetDate === current.date
+          ? current.events
+              .map((item) => (item.id === result.event.id ? result.event : item))
+              .sort((a, b) => {
+                const timeA = a.localTime ?? '99:99';
+                const timeB = b.localTime ?? '99:99';
+                if (timeA !== timeB) return timeA.localeCompare(timeB);
+                return a.id.localeCompare(b.id);
+              })
+          : current.events.filter((item) => item.id !== result.event.id);
+      return {
+        ...current,
+        events: updatedEvents,
+        updatedAt: result.updatedAt,
+      };
+    });
     setSelectedDate(targetDate);
     await fetchSchedule(targetDate);
   }
@@ -508,8 +531,13 @@ function AdminDayModeContent({
               <div className="px-1">
                 <p className="font-semibold text-primary">
                   {formatEventDate(selectedDate)}
-                  {selectedDate === data.today ? ' · Today' : ''}
-                  {data.weddingDate && selectedDate === data.weddingDate ? ' · Wedding today' : ''}
+                  {selectedDate === data.today
+                    ? data.weddingDate === data.today
+                      ? ' · Wedding today'
+                      : ' · Today'
+                    : data.weddingDate && selectedDate === data.weddingDate
+                      ? ' · Wedding day'
+                      : ''}
                 </p>
                 <p className="text-body-sm text-on-surface-variant">Times shown in {zone}</p>
               </div>

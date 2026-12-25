@@ -27,6 +27,26 @@ The homepage demo uses sample data.
 
 ## Milestone log
 
+### Sidebar responsiveness, icon polish and full-app Chrome QA
+
+**Complete · Verified locally · 2026-12-25**
+
+Completed a full 12-section end-to-end Chrome manual QA pass covering the homepage, auth,
+onboarding, countdown (`P1`), templates, Events (`P4`), Upcoming Events (`P2`), Tasks (`P5`),
+Important Alerts (`P3`), Team Members (`W3`), Households & RSVP (`I1–I5`), Expenses (`F1`),
+Wedding Website (`G1`), Live Streaming (`G2`), Admin Wedding Day Mode (`F3`) and mobile
+(`390×844`) layouts.
+
+Fixed the reported sidebar defects: replaced the missing `live_tv` ligature (`L`) with a
+shared inline TV/play SVG (`LiveStreamIcon`), added `loading.tsx` skeletons (`WorkspaceLoading`)
+across all 9 workspace routes, replaced redundant sequential `readSetup` calls on 8 sub-pages
+with parallel `readWorkspaceMeta` reads, and surfaced the Admin-only **Wedding Day Mode** link
+consistently across all workspace sidebars (`AdminDayModeLink`). Also fixed `/day` showing
+`"Wedding today"` on future wedding dates (now `"Wedding day"`), updated `/day` cards
+immediately upon publishing a delay, wrapped the mobile `/onboarding` quick-links bar to
+prevent clipping, and enabled the Overview **Add guest** / **Add guest family** actions.
+Synthetic QA accounts were removed from the dev database. Pending code review before commit.
+
 ### Wedding website and YouTube Live (G1–G2)
 
 **Complete · Verified locally · 2026-12-25 · [`0ed3ec3`](https://github.com/logicube-x/make-my-marriage/commit/0ed3ec3)**

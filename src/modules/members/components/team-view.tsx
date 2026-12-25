@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { AdminDayModeLink } from '@/components/admin-day-mode-link';
+import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { useEffect, useRef, useState } from 'react';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { notifySessionChange } from '@/modules/auth/components/session-sync';
@@ -120,6 +122,7 @@ export function TeamView({
   initials,
   initialData,
   localOnly,
+  showDayMode = false,
 }: {
   fullName: string;
   weddingName: string;
@@ -127,6 +130,7 @@ export function TeamView({
   initials: string;
   initialData: TeamListData;
   localOnly: boolean;
+  showDayMode?: boolean;
 }) {
   const [members, setMembers] = useState(initialData.members);
   const [invites, setInvites] = useState(initialData.invites);
@@ -231,9 +235,13 @@ export function TeamView({
                 aria-current={item.active ? 'page' : undefined}
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
               >
-                <span aria-hidden="true" className="symbol text-[21px]">
-                  {item.icon}
-                </span>
+                {item.icon === 'live_tv' ? (
+                  <LiveStreamIcon />
+                ) : (
+                  <span aria-hidden="true" className="symbol text-[21px]">
+                    {item.icon}
+                  </span>
+                )}
                 {item.label}
               </Link>
             ) : (
@@ -245,6 +253,7 @@ export function TeamView({
               </div>
             ),
           )}
+          {showDayMode && <AdminDayModeLink />}
         </nav>
         <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">
           Help &amp; Support

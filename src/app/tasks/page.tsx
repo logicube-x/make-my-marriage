@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { SessionSync } from '@/modules/auth/components/session-sync';
-import { readSetup } from '@/modules/onboarding/onboarding.service';
+import { readWorkspaceMeta } from '@/modules/onboarding/onboarding.service';
 import { TasksView } from '@/modules/tasks/components/tasks-view';
 import { listTasks } from '@/modules/tasks/task.service';
 import type { TaskStatus } from '@/modules/tasks/task.types';
@@ -16,34 +16,26 @@ export default async function TasksPage({
 }) {
   const account = await currentAccount();
   if (!account) redirect('/login');
-  const setup = await readSetup(account);
-  if (!setup) redirect('/onboarding');
+  const [meta, query, result] = await Promise.all([
+    readWorkspaceMeta(account),
+    searchParams,
+    listTasks(account),
+  ]);
+  if (!meta) redirect('/onboarding');
 
-  const query = await searchParams;
   const rawStatus = typeof query.status === 'string' ? query.status : '';
   const initialStatus: '' | TaskStatus =
     rawStatus === 'PENDING' || rawStatus === 'COMPLETED' ? rawStatus : '';
   const initialEventId = typeof query.eventId === 'string' ? query.eventId : '';
   const initialAssigneeId = typeof query.assigneeId === 'string' ? query.assigneeId : '';
 
-  const names = [setup.details.bride.trim(), setup.details.groom.trim()].filter(Boolean);
-  const weddingName = names.join(' & ') || 'Your wedding';
-  const initials = names.map((name) => name[0]).join('&') || '♡';
-  const weddingDateLabel =
-    setup.details.date && !setup.details.undecided
-      ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(
-          new Date(setup.details.date + 'T00:00:00Z'),
-        )
-      : 'Date not decided yet';
-
-  const result = await listTasks(account);
   const initialData = result.ok
     ? result.data
     : {
         items: [],
         events: [],
         members: [],
-        timeZone: setup.details.timeZone,
+        timeZone: meta.details.timeZone,
         today: '',
         counts: { total: 0, pending: 0, completed: 0, overdue: 0 },
       };
@@ -53,9 +45,9 @@ export default async function TasksPage({
       <SessionSync />
       <TasksView
         fullName={account.user.fullName}
-        weddingName={weddingName}
-        weddingDateLabel={weddingDateLabel}
-        initials={initials}
+        weddingName={meta.weddingName}
+        weddingDateLabel={meta.weddingDateLabel}
+        initials={meta.initials}
         initialData={initialData}
         initialFilter={{
           status: initialStatus,
@@ -63,6 +55,7 @@ export default async function TasksPage({
           assigneeId: initialAssigneeId,
         }}
         localOnly={account.localOnly}
+        showDayMode={account.membership?.role === 'ADMIN'}
       />
     </>
   );

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { formatEventDate, formatEventTime, shortZoneLabel } from '@/modules/events/event-time';
 import type { EventSummary } from '@/modules/events/event.types';
@@ -27,23 +28,19 @@ const navigation = [
 const emptyCards = [
   ['event', 'No events planned yet.', 'Create your first event', '/events'],
   ['check_circle', 'Your checklist starts here.', 'Add task', '/tasks'],
-  ['group', 'Bring your guests together.', 'Add guest family', null],
+  ['group', 'Bring your guests together.', 'Add guest family', '/guests'],
   ['photo_library', 'Your wedding memories will appear here.', 'Upload photos', null],
 ] as const;
 
 const upcoming = [
   ['Create your first event', 'Create event', '/events'],
   ['Invite a family member', 'Invite member', '/team'],
-  ['Add your first guest family', 'Add guest', null],
+  ['Add your first guest family', 'Add guest', '/guests'],
 ] as const;
 
 function Icon({ name }: { name: string }) {
   if (name === 'stream') {
-    return (
-      <span aria-hidden="true" className="symbol text-[21px]">
-        live_tv
-      </span>
-    );
+    return <LiveStreamIcon />;
   }
   if (name === 'schedule') {
     return (
@@ -402,7 +399,7 @@ export function WorkspacePreview({
             <h2 className="min-w-0 font-display text-headline-md break-words">
               {greeting}, {fullName.split(' ')[0]}
             </h2>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link
                 href="/events"
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
