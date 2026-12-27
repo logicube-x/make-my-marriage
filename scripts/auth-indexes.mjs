@@ -9,6 +9,10 @@ try {
     { 'verification.digest': 1 },
     { unique: true, partialFilterExpression: { 'verification.digest': { $type: 'string' } } },
   );
+  await users.createIndex(
+    { googleSub: 1 },
+    { unique: true, partialFilterExpression: { googleSub: { $type: 'string' } } },
+  );
   const sessions = connection.collection('sessions');
   await sessions.createIndex({ tokenDigest: 1 }, { unique: true });
   await sessions.createIndex({ userId: 1 });

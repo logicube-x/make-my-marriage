@@ -71,6 +71,32 @@ This order is a planning suggestion. Confirm scope before starting a new phase.
 
 ## Milestone log
 
+### Vercel deployment & Google Sign-In (OIDC)
+
+**Live on Vercel · Google Sign-In code complete (pending Google Cloud credentials) · 2026-12-27**
+
+Deployed `dev` (`4c28dda`) to **`https://make-my-marriage-pi.vercel.app`** with MongoDB Atlas
+(`0.0.0.0/0` network access), `APP_ORIGIN`, and Resend email verification verified live in
+Gmail (`?verified=1`).
+
+Implemented **Continue with Google** (OIDC authorization code flow with PKCE `S256`, `state`,
+`nonce`, and `openid email profile` scopes only — kept strictly separate from Gmail sending):
+
+- Added optional `passwordHash` and `googleSub` (`select: false`, unique partial index in
+  `scripts/auth-indexes.mjs`) on `users`.
+- Added `GET /api/v1/auth/google` and `GET /api/v1/auth/google/callback` in
+  `src/app/api/v1/auth/google/`, backed by `src/server/integrations/google/auth.ts` using
+  `GOOGLE_AUTH_CLIENT_ID` and `GOOGLE_AUTH_CLIENT_SECRET`.
+- Safe account linking in `findOrLinkGoogleUser`: links to verified accounts matching the
+  verified Google email, rejects conflicting `googleSub` links, and clears any unverified
+  `passwordHash`/`verification` before linking to prevent pre-account takeover.
+- Wired the existing **Continue with Google** button in `AuthForm` and surfaced clear error
+  banners on `/login` for `unavailable`, `cancelled`, `conflict`, and `error`.
+
+Next: add `GOOGLE_AUTH_CLIENT_ID` and `GOOGLE_AUTH_CLIENT_SECRET` (new/rotated OAuth Web
+client with `/api/v1/auth/google/callback` redirect URI) in Vercel & local `.env.local`,
+run `scripts/auth-indexes.mjs`, and verify a live Google sign-in.
+
 ### Reminders & Event-Update Emails (I5)
 
 **Complete · Verified locally against MongoDB Atlas (mocked provider) · 2026-12-27**

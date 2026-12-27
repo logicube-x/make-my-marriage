@@ -146,11 +146,20 @@ export function AuthForm({ mode, initialState }: AuthFormProps) {
         />
       )}
       <form hidden={!!verification} noValidate onSubmit={handleSubmit} aria-busy={busy}>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => explainPreview(signup ? 'Google sign-up' : 'Google sign-in')}
-          className="flex h-13 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-lg hover:bg-surface-container-low sm:max-lg:shadow-xs motion-safe:transition-colors motion-safe:active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
+        <a
+          href="/api/v1/auth/google"
+          aria-disabled={busy || undefined}
+          onClick={(event) => {
+            if (busy) {
+              event.preventDefault();
+              return;
+            }
+            setState('loading');
+            setNotice('');
+          }}
+          className={`flex h-13 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-lg hover:bg-surface-container-low sm:max-lg:shadow-xs motion-safe:transition-colors motion-safe:active:scale-[0.99] ${
+            busy ? 'pointer-events-none opacity-60' : ''
+          }`}
         >
           <svg
             aria-hidden="true"
@@ -175,7 +184,7 @@ export function AuthForm({ mode, initialState }: AuthFormProps) {
             ></path>
           </svg>
           Continue with Google
-        </button>
+        </a>
         <div className="my-6 flex items-center gap-3 text-body-sm text-on-surface-variant max-sm:text-outline sm:max-lg:text-label-md">
           <span className={`grow border-t ${dividerStyle}`} />
           {signup ? 'or sign up with email' : 'or sign in with email'}

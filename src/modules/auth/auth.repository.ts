@@ -60,6 +60,115 @@ export async function credentialsFor(emailKey: string) {
   return User.findOne({ emailKey }).select('+passwordHash').lean();
 }
 
+export async function findOrLinkGoogleUser(profile: {
+  sub: string;
+  emailKey: string;
+  fullName: string;
+}): Promise<
+  | { status: 'signed-in'; userId: string; sessionVersion: number; localOnly: false }
+  | { status: 'conflict' }
+> {
+  await connectMongoDB();
+
+  const bySub = await User.findOne({ googleSub: profile.sub }).lean();
+  if (bySub) {
+    return {
+      status: 'signed-in',
+      userId: bySub._id.toString(),
+      sessionVersion: bySub.sessionVersion,
+      localOnly: false,
+    };
+  }
+
+  const byEmail = await User.findOne({ emailKey: profile.emailKey }).select('+googleSub').lean();
+  if (byEmail) {
+    if (byEmail.googleSub && byEmail.googleSub !== profile.sub) {
+      return { status: 'conflict' };
+    }
+    const now = new Date();
+    if (byEmail.verifiedAt) {
+      const linked = await User.findOneAndUpdate(
+        {
+          _id: byEmail._id,
+          verifiedAt: { $ne: null },
+          $or: [{ googleSub: { $exists: false } }, { googleSub: profile.sub }],
+        },
+        { $set: { googleSub: profile.sub } },
+        { returnDocument: 'after' },
+      ).lean();
+      if (!linked) return { status: 'conflict' };
+      return {
+        status: 'signed-in',
+        userId: linked._id.toString(),
+        sessionVersion: linked.sessionVersion,
+        localOnly: false,
+      };
+    }
+
+    // Prevent pre-account takeover: discard any unverified password/challenge before linking Google.
+    const claimed = await User.findOneAndUpdate(
+      { _id: byEmail._id, verifiedAt: null },
+      {
+        $set: {
+          googleSub: profile.sub,
+          verifiedAt: now,
+          ...(profile.fullName && { fullName: profile.fullName }),
+        },
+        $unset: { passwordHash: 1, verification: 1, localDraft: 1 },
+        $inc: { sessionVersion: 1 },
+      },
+      { returnDocument: 'after' },
+    ).lean();
+    if (claimed) {
+      return {
+        status: 'signed-in',
+        userId: claimed._id.toString(),
+        sessionVersion: claimed.sessionVersion,
+        localOnly: false,
+      };
+    }
+    const reread = await User.findOne({ googleSub: profile.sub }).lean();
+    if (reread) {
+      return {
+        status: 'signed-in',
+        userId: reread._id.toString(),
+        sessionVersion: reread.sessionVersion,
+        localOnly: false,
+      };
+    }
+    return { status: 'conflict' };
+  }
+
+  try {
+    const created = await User.create({
+      emailKey: profile.emailKey,
+      fullName: profile.fullName,
+      googleSub: profile.sub,
+      verifiedAt: new Date(),
+    });
+    return {
+      status: 'signed-in',
+      userId: created._id.toString(),
+      sessionVersion: created.sessionVersion,
+      localOnly: false,
+    };
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 11000) {
+      const concurrent = await User.findOne({ googleSub: profile.sub }).lean();
+      if (concurrent) {
+        return {
+          status: 'signed-in',
+          userId: concurrent._id.toString(),
+          sessionVersion: concurrent.sessionVersion,
+          localOnly: false,
+        };
+      }
+      return { status: 'conflict' };
+    }
+    throw error;
+  }
+}
+
 export async function findIdentity(userId: string, sessionVersion: number, localOnly: boolean) {
   await connectMongoDB();
   const user = await User.findOne({

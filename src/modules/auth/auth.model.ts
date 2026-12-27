@@ -14,7 +14,8 @@ const userSchema = new Schema(
   {
     fullName: { type: String, trim: true, required: true, maxLength: 100 },
     emailKey: { type: String, trim: true, lowercase: true, required: true, maxLength: 254 },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, select: false },
+    googleSub: { type: String, select: false, maxLength: 255 },
     sessionVersion: { type: Number, required: true, default: 0 },
     localDraft: { type: localDraftSchema, select: false },
     verifiedAt: Date,

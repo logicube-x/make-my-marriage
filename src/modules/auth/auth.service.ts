@@ -5,6 +5,7 @@ import {
   createLocalAccount,
   credentialsFor,
   findIdentity,
+  findOrLinkGoogleUser,
   saveRegistration,
 } from '@/modules/auth/auth.repository';
 import { sendVerification, verificationDelivery } from '@/server/integrations/resend/verification';
@@ -93,6 +94,12 @@ export async function authenticate(email: string, password: string) {
     userId: user._id.toString(),
     sessionVersion: user.sessionVersion,
   } as const;
+}
+
+export async function signInWithGoogle(profile: { sub: string; email: string; fullName: string }) {
+  const emailKey = profile.email.trim().toLowerCase();
+  const safeName = (profile.fullName.trim() || emailKey.split('@')[0] || 'Member').slice(0, 100);
+  return findOrLinkGoogleUser({ sub: profile.sub, emailKey, fullName: safeName });
 }
 
 export function sessionIdentity(userId: string, sessionVersion: number, localOnly: boolean) {
