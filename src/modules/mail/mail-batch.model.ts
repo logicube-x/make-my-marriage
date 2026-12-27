@@ -12,9 +12,12 @@ const recipientSchema = new Schema(
     },
     providerId: String,
     sentAt: Date,
+    errorReason: { type: String, maxlength: 160 },
+    sendKey: String,
   },
   { _id: false },
 );
+
 const batchSchema = new Schema(
   {
     weddingId: { type: Schema.Types.ObjectId, required: true },
@@ -25,13 +28,16 @@ const batchSchema = new Schema(
       required: true,
     },
     campaignId: { type: Schema.Types.ObjectId, required: true },
-    sequence: { type: Number, required: true, default: 1 },
+    sequence: { type: Number, required: true, default: 1, min: 1 },
+    batchCount: { type: Number, default: 1, min: 1 },
     purpose: { type: String, enum: ['INVITATION'], default: 'INVITATION' },
     eventIds: { type: [String], default: undefined },
+    selectionDigest: String,
+    retryOfCampaignId: Schema.Types.ObjectId,
     recipients: {
       type: [recipientSchema],
       required: true,
-      validate: (rows: unknown[]) => rows.length === 1,
+      validate: (rows: unknown[]) => rows.length >= 1 && rows.length <= 50,
     },
     state: {
       type: String,
@@ -48,6 +54,7 @@ const batchSchema = new Schema(
   },
   { timestamps: true, collection: 'mailBatches' },
 );
+
 export type Batch = InferSchemaType<typeof batchSchema>;
 export const MailBatch =
   (mongoose.models.MailBatch as Model<Batch> | undefined) ?? model<Batch>('MailBatch', batchSchema);

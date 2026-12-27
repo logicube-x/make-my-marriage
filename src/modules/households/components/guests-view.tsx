@@ -1,6 +1,6 @@
 'use client';
 
-import type { Delivery } from '@/modules/mail/preview.types';
+import type { CampaignSummary, Delivery } from '@/modules/mail/preview.types';
 import { InvitationsView } from '@/modules/households/components/invitations-view';
 import Link from 'next/link';
 import { AdminDayModeLink } from '@/components/admin-day-mode-link';
@@ -197,6 +197,7 @@ function ConfirmRemoveFamilyDialog({
 export function GuestsView({
   invitations = false,
   deliveries = {},
+  initialCampaigns = [],
   fullName,
   weddingName,
   weddingDateLabel,
@@ -208,6 +209,7 @@ export function GuestsView({
 }: {
   invitations?: boolean;
   deliveries?: Record<string, Delivery>;
+  initialCampaigns?: CampaignSummary[];
   fullName: string;
   weddingName: string;
   weddingDateLabel: string;
@@ -469,6 +471,7 @@ export function GuestsView({
             )}
             <InvitationsView
               initialDeliveries={deliveries}
+              initialCampaigns={initialCampaigns}
               timeZone={initialData.timeZone}
               onSent={(id) =>
                 setItems((old) =>

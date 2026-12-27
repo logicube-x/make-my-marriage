@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { teamCsrfToken } from '@/modules/events/components/event-drawer';
-import type { Delivery, InvitationPreview } from '@/modules/mail/preview.types';
+import type { CampaignSummary, Delivery, InvitationPreview } from '@/modules/mail/preview.types';
 import { dateLabel, when } from '@/modules/mail/format';
 
 const panel = 'min-w-0 rounded-xl border border-outline-variant bg-white shadow-sm';
@@ -19,7 +19,7 @@ async function getPreview(ids: string[], signal?: AbortSignal): Promise<Invitati
   return (await response.json()).data;
 }
 
-async function postMail(path: string, body: object, csrf: string): Promise<Delivery> {
+async function postMail(path: string, body: object, csrf: string): Promise<CampaignSummary> {
   const response = await fetch('/api/v1/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
@@ -52,11 +52,13 @@ export function InvitationReview({
   onBack,
   previous,
   onResult,
+  onCampaign,
 }: {
   ids: string[];
   onBack: () => void;
   previous: Delivery | undefined;
   onResult: (id: string, result: Delivery) => void;
+  onCampaign?: (summary: CampaignSummary) => void;
 }) {
   const single = ids.length === 1;
   const [data, setData] = useState<InvitationPreview>();
@@ -64,7 +66,8 @@ export function InvitationReview({
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
   const [checking, setChecking] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [campaignResult, setCampaignResult] = useState<CampaignSummary | null>(null);
+  const pauseRef = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -90,43 +93,56 @@ export function InvitationReview({
       : undefined;
   const locked = !!outcome && outcome !== 'Pending';
   async function confirm() {
-    if (!data || checking || confirmed) return;
+    if (!data || checking || (campaignResult && campaignResult.nextSequence === null)) return;
     setError('');
     setChecking(true);
+    pauseRef.current = false;
     try {
+      const csrf = await teamCsrfToken();
+      let result = await postMail(
+        'invitations/send',
+        { purpose: 'INVITATION', campaignId: data.campaignId, householdIds: ids },
+        csrf,
+      );
+      setCampaignResult(result);
+      onCampaign?.(result);
+
       if (single) {
-        const csrf = await teamCsrfToken();
-        let result = await postMail(
-          'invitations/send',
-          { purpose: 'INVITATION', campaignId: data.campaignId, householdIds: ids },
+        if (result.nextSequence === 1) {
+          result = await postMail('mail/' + data.campaignId + '/next', { sequence: 1 }, csrf);
+          setCampaignResult(result);
+          onCampaign?.(result);
+        }
+        if (result.status) {
+          onResult(ids[0]!, {
+            campaignId: result.campaignId,
+            provider: result.provider,
+            status: result.status,
+            ...(result.sentAt && { sentAt: result.sentAt }),
+          });
+        }
+        return;
+      }
+
+      // Multi-family campaign: process batches of up to 50 sequentially until finished or paused.
+      while (result.nextSequence !== null && !pauseRef.current) {
+        result = await postMail(
+          'mail/' + data.campaignId + '/next',
+          { sequence: result.nextSequence },
           csrf,
         );
-        if (result.status === 'Pending') {
-          result = await postMail('mail/' + data.campaignId + '/next', { sequence: 1 }, csrf);
-        }
-        onResult(ids[0]!, result);
-        return;
+        setCampaignResult(result);
+        onCampaign?.(result);
       }
-      const next = await getPreview(ids);
-
-      if (JSON.stringify(next) !== JSON.stringify(data)) {
-        setData(next);
-        setError(
-          'The guest list or wedding details changed. Review the updated invitation before confirming.',
-        );
-      } else setConfirmed(true);
     } catch (err) {
-      if (single) {
-        setError(
-          err instanceof SendError
-            ? err.message
-            : 'Could not confirm the result. Refresh Invitations to check the status before continuing.',
-        );
-        return;
-      }
-      setError('Could not recheck the recipients. Please try again.');
+      setError(
+        err instanceof SendError
+          ? err.message
+          : 'Could not confirm the result. Refresh Invitations to check saved progress before continuing.',
+      );
     } finally {
       setChecking(false);
+      pauseRef.current = false;
     }
   }
   const family = data?.recipients.find((item) => item.id === recipient) ?? data?.recipients[0];
@@ -144,7 +160,7 @@ export function InvitationReview({
         <p className="text-body-md text-on-surface-variant">
           {single
             ? 'Check the address and invitation before sending one real email.'
-            : 'Preview only. Select one family at a time to send email.'}
+            : 'Confirmed selections send in resumable batches of up to 50 individual emails.'}
         </p>
       </div>
       {!data ? (
@@ -338,40 +354,70 @@ export function InvitationReview({
                   {deliveryMessage(outcome, previous?.provider)}
                 </p>
               )}
-              {confirmed && (
-                <p role="status" className="text-label-lg text-primary">
-                  Selection confirmed for this review. No emails were sent or queued.
-                </p>
+              {!single && campaignResult && (
+                <div
+                  role="status"
+                  className="rounded-xl bg-secondary-container/50 p-3 text-body-sm text-primary"
+                >
+                  <p className="font-semibold">
+                    Batch {campaignResult.completedBatches} of {campaignResult.batchCount} ·{' '}
+                    {campaignResult.sent} sent, {campaignResult.pending} pending,{' '}
+                    {campaignResult.failed} failed, {campaignResult.skipped} skipped
+                    {campaignResult.needsReviewCount > 0
+                      ? `, ${campaignResult.needsReviewCount} needs review`
+                      : ''}
+                  </p>
+                  {campaignResult.nextSequence !== null && !checking && (
+                    <p className="mt-1">
+                      Paused cleanly. Resume here or anytime from the Email campaigns section.
+                    </p>
+                  )}
+                </div>
               )}
               <div className="flex flex-wrap justify-between gap-2">
                 <button className={action} disabled={checking} onClick={onBack}>
                   Back
                 </button>
-                <button
-                  className="min-h-11 cursor-pointer rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white disabled:cursor-default disabled:opacity-60"
-                  disabled={
-                    checking ||
-                    confirmed ||
-                    locked ||
-                    !data.eligibleCount ||
-                    (single && data.provider === null)
-                  }
-                  onClick={confirm}
-                >
-                  {checking
-                    ? single
-                      ? 'Sending…'
-                      : 'Checking…'
-                    : single
-                      ? locked
-                        ? outcome
-                        : outcome === 'Pending'
-                          ? 'Resume send'
-                          : 'Confirm & send'
-                      : confirmed
-                        ? 'Confirmed'
-                        : 'Confirm selection (' + data.eligibleCount + ')'}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  {!single && checking && (
+                    <button
+                      type="button"
+                      className={action}
+                      onClick={() => {
+                        pauseRef.current = true;
+                      }}
+                    >
+                      Pause after current batch
+                    </button>
+                  )}
+                  <button
+                    className="min-h-11 cursor-pointer rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white disabled:cursor-default disabled:opacity-60"
+                    disabled={
+                      checking ||
+                      locked ||
+                      !data.eligibleCount ||
+                      data.provider === null ||
+                      Boolean(!single && campaignResult && campaignResult.nextSequence === null)
+                    }
+                    onClick={confirm}
+                  >
+                    {checking
+                      ? single
+                        ? 'Sending…'
+                        : 'Sending batch…'
+                      : single
+                        ? locked
+                          ? outcome
+                          : outcome === 'Pending'
+                            ? 'Resume send'
+                            : 'Confirm & send'
+                        : campaignResult
+                          ? campaignResult.nextSequence !== null
+                            ? 'Resume send'
+                            : 'Campaign complete'
+                          : 'Confirm & send (' + data.eligibleCount + ')'}
+                  </button>
+                </div>
               </div>
             </section>
           </div>

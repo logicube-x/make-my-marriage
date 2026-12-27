@@ -59,9 +59,21 @@ export function buildPreview(
     message:
       'With immense joy, we invite you to join us for our wedding celebrations. Your presence would make the occasion even more special.',
   };
-  // The same reviewed invitation in two tabs must identify the same send.
+  // The same reviewed invitation in two tabs (or different selection order) identifies the same send.
+  const orderedRecipients =
+    recipients.length > 1 ? [...recipients].sort((a, b) => a.id.localeCompare(b.id)) : recipients;
+  const orderedExcluded =
+    excluded.length > 1 ? [...excluded].sort((a, b) => a.id.localeCompare(b.id)) : excluded;
+  const orderedEventIds = eventIds ? [...new Set(eventIds)].sort() : null;
+  const stableContent = {
+    ...content,
+    recipients: orderedRecipients,
+    excluded: orderedExcluded,
+  };
   const campaignId = digest(
-    JSON.stringify([content, eventIds], (key, value) => (key === 'rev' ? undefined : value)),
+    JSON.stringify([stableContent, orderedEventIds], (key, value) =>
+      key === 'rev' ? undefined : value,
+    ),
   ).slice(0, 24);
   return { ok: true, data: { campaignId, ...content } };
 }

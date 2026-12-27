@@ -70,6 +70,38 @@ This order is a planning suggestion. Confirm scope before starting a new phase.
 
 ## Milestone log
 
+### Resumable bulk email campaigns (E1–E3)
+
+**Complete · Verified locally & live 2-family Resend test · 2026-12-27**
+
+Extended `/invitations` and `mailBatches` from single-family sends to confirmed, resumable
+campaigns of up to 1,000 deduplicated households chunked into batches of up to 50 individual
+emails (`sequence: 1..N`). Added `selectionDigest`, `batchCount`, `retryOfCampaignId` and
+safe `errorReason` fields on `mailBatches` while preserving full backwards compatibility
+with single-family sends.
+
+Added `GET /api/v1/mail`, `GET /api/v1/mail/[id]`, `GET /api/v1/mail/[id]/recipients`
+(status-filtered & paginated) and `POST /api/v1/mail/[id]/retry` (retries only confirmed
+`Failed` recipients in a new campaign). `POST /api/v1/mail/[id]/next` enforces sequential
+atomic lease claims, rechecks eligibility right before each family, persists each outcome
+immediately to MongoDB, revokes links on rejection, and flags uncertain/timeout outcomes as
+`Needs review` without auto-retrying.
+
+Updated `InvitationReview` for multi-family **Confirm & send (N)** with live batch progress
+and **Pause after current batch**, and added `CampaignPanel` on `/invitations` with
+**Resume sending**, **Pause**, **Retry failed**, **View recipients** modal, segmented
+progress bar (showing `Sent`, `Needs review`, `Failed` and `Skipped` proportions) and
+5-second polling for active `PROCESSING` campaigns. Polished `/invitations` email wrapping
+with `<wbr />` before `@` and a wider desktop email column.
+
+Formatting, lint (`--max-warnings=0`), strict type checking, production build (45/45 routes),
+mail unit tests (4/4) and all 3 MongoDB mail suites (`gmail-connection`, `mail`, and
+53-household `mail-campaigns`) passed. In a live 2-family Resend test on 2026-12-27, the
+primary address received the personalised 5-function invitation in Gmail and the `+` alias
+was cleanly marked `Failed` in both the table and campaign panel with **Retry failed (1)**
+ready; the organiser dashboard also visually confirmed the previously saved 5 attending
+RSVPs. Reminders and event-update (`I5`) emails remain next.
+
 ### Gmail invitation sender (Step 5.5.3)
 
 **Local integration verified with simulated Google responses · 2026-12-27**

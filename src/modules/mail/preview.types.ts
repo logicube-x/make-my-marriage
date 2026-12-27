@@ -1,5 +1,7 @@
 import type { HouseholdEventOption } from '@/modules/households/household.types';
 
+export type DeliveryStatus = 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Needs review' | 'Skipped';
+
 export type InvitationRecipient = {
   id: string;
   name: string;
@@ -25,7 +27,44 @@ export type InvitationPreview = {
 
 export type Delivery = {
   provider?: 'gmail' | 'resend';
-  status: 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Needs review' | 'Skipped';
+  status: DeliveryStatus;
   sentAt?: string;
   campaignId: string;
+};
+
+export type CampaignSummary = {
+  campaignId: string;
+  provider: 'gmail' | 'resend';
+  purpose: 'INVITATION';
+  status?: DeliveryStatus;
+  total: number;
+  sent: number;
+  pending: number;
+  processing: number;
+  failed: number;
+  skipped: number;
+  needsReview: boolean;
+  needsReviewCount: number;
+  batchCount: number;
+  completedBatches: number;
+  nextSequence: number | null;
+  retryOfCampaignId?: string;
+  createdAt: string;
+  sentAt?: string;
+};
+
+export type CampaignRecipientRow = {
+  householdId: string;
+  name: string;
+  email?: string;
+  sequence: number;
+  status: DeliveryStatus;
+  sentAt?: string;
+  errorReason?: string;
+};
+
+export type CampaignRecipientsPage = {
+  items: CampaignRecipientRow[];
+  total: number;
+  nextOffset: number | null;
 };

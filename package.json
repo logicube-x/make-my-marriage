@@ -18,6 +18,7 @@
     "db:mail-indexes": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mail-indexes.mjs",
     "gmail:connect": "node --env-file=.env.local scripts/connect-gmail.mjs",
     "test:mail": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/mail/preview.test.mjs tests/mail.integration.mjs tests/gmail-connection.test.mjs",
+    "test:mail:campaigns": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mail-campaigns.integration.mjs",
     "db:check": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-mongodb.mjs",
     "test:auth": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/auth.integration.mjs",
     "test:countdown": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/onboarding/wedding-countdown.test.mjs",

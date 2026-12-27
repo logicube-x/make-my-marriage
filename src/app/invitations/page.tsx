@@ -1,4 +1,4 @@
-import { invitationHistory } from '@/modules/mail/mail.service';
+import { invitationHistory, listCampaigns } from '@/modules/mail/mail.service';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { SessionSync } from '@/modules/auth/components/session-sync';
@@ -15,12 +15,17 @@ export default async function InvitationsPage() {
   const [meta, result] = await Promise.all([readWorkspaceMeta(account), listHouseholds(account)]);
   if (!meta) redirect('/onboarding');
   if (!result.ok && !account.localOnly) throw new Error('Could not load invitations');
+  const [deliveries, campaignsResult] = await Promise.all([
+    invitationHistory(account),
+    listCampaigns(account),
+  ]);
   return (
     <>
       <SessionSync />
       <GuestsView
         invitations
-        deliveries={await invitationHistory(account)}
+        deliveries={deliveries}
+        initialCampaigns={campaignsResult.ok ? campaignsResult.data.items : []}
         fullName={account.user.fullName}
         weddingName={meta.weddingName}
         initials={meta.initials}

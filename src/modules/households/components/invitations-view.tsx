@@ -1,6 +1,7 @@
-import type { Delivery } from '@/modules/mail/preview.types';
+import type { CampaignSummary, Delivery } from '@/modules/mail/preview.types';
 import Link from 'next/link';
 import { useState, useRef } from 'react';
+import { CampaignPanel } from '@/modules/mail/components/campaign-panel';
 import { InvitationReview } from '@/modules/mail/components/invitation-review';
 import { eligibility, responseLabel } from '@/modules/households/invitation';
 import type { HouseholdItem, HouseholdEventOption } from '@/modules/households/household.types';
@@ -21,6 +22,7 @@ const paths = [
 type Props = {
   timeZone: string;
   initialDeliveries: Record<string, Delivery>;
+  initialCampaigns?: CampaignSummary[];
   onSent: (id: string) => void;
   items: HouseholdItem[];
   events: HouseholdEventOption[];
@@ -33,6 +35,7 @@ const pageSize = 10;
 export function InvitationsView({
   timeZone,
   initialDeliveries,
+  initialCampaigns = [],
   onSent,
   items,
   events,
@@ -41,6 +44,7 @@ export function InvitationsView({
   busy,
 }: Props) {
   const [deliveries, setDeliveries] = useState(initialDeliveries);
+  const [campaigns, setCampaigns] = useState<CampaignSummary[]>(initialCampaigns);
   const status = (item: HouseholdItem) => deliveries[item.id]?.status ?? 'Not sent';
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
@@ -73,6 +77,13 @@ export function InvitationsView({
       <InvitationReview
         ids={preview}
         previous={deliveries[preview[0]!]}
+        onCampaign={(summary) => {
+          setCampaigns((old) =>
+            old.some((c) => c.campaignId === summary.campaignId)
+              ? old.map((c) => (c.campaignId === summary.campaignId ? summary : c))
+              : [summary, ...old],
+          );
+        }}
         onResult={(id, result) => {
           setDeliveries((old) => ({ ...old, [id]: { ...old[id], ...result } }));
           if (result.status === 'Sent') onSent(id);
@@ -373,7 +384,16 @@ export function InvitationsView({
                   ...(creating ? [] : ['Last sent']),
                   'Actions',
                 ].map((label) => (
-                  <th key={label} className="px-3 py-4 font-semibold last:w-20">
+                  <th
+                    key={label}
+                    className={`px-3 py-4 font-semibold ${
+                      label === 'Email address'
+                        ? 'xl:w-[28%]'
+                        : label === 'Actions'
+                          ? 'xl:w-20'
+                          : ''
+                    }`}
+                  >
                     {label}
                   </th>
                 ))}
@@ -401,7 +421,19 @@ export function InvitationsView({
                       </label>
                     </td>
                     <td className="col-span-2 [overflow-wrap:anywhere]">
-                      {item.email || 'Missing email'}
+                      {item.email ? (
+                        item.email.includes('@') ? (
+                          <>
+                            {item.email.slice(0, item.email.indexOf('@'))}
+                            <wbr />
+                            {item.email.slice(item.email.indexOf('@'))}
+                          </>
+                        ) : (
+                          item.email
+                        )
+                      ) : (
+                        'Missing email'
+                      )}
                       {issue && (
                         <button
                           className="block cursor-pointer text-primary underline"
@@ -544,9 +576,11 @@ export function InvitationsView({
           </button>
         </div>
       )}
+      <CampaignPanel campaigns={campaigns} onCampaignsChange={setCampaigns} />
       <p className="text-body-sm text-on-surface-variant">
-        Select one family to send an email. Sent means the email provider accepted the invitation.
-        Inbox delivery is unconfirmed. Sharing a link doesn’t mark an email as sent.
+        Select one or more families to send in resumable batches of up to 50 individual emails. Sent
+        means the email provider accepted the invitation. Inbox delivery is unconfirmed. Sharing a
+        link doesn’t mark an email as sent.
       </p>
     </div>
   );
