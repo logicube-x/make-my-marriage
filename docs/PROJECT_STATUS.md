@@ -2,12 +2,39 @@
 
 ## Current status
 
-Core planning, Team Members (`W3`), Households, Private Links & Guest RSVP (`I1–I5`),
-Expenses (`F1`), Admin Wedding Day Mode (`F3`) and Wedding Website & YouTube Live (`G1–G2`)
-are implemented and verified locally: wedding onboarding through Step 4.4, dashboard
+**Active work · Step 5.5.3 · Single-family invitation delivery · 2026-12-27**
+
+The next task is to **connect the Gmail sender and verify one live invitation**. The local
+OAuth client settings are present, but the sender and refresh token are absent from
+`.env.local`. Gmail sending is not active. Resend remains the default.
+
+| Area | Verified so far | Still to verify |
+| --- | --- | --- |
+| Invitations (5.5.1–5.5.2) | At `/invitations`, filter household replies by function, check eligibility and preview general or personalised cards. | Multiple families can be previewed together. Sending is limited to one family at a time. |
+| Resend (5.5.3) | A personalised invitation reached a Gmail inbox through the Resend test sender. MongoDB recorded five attending replies for one household. | Check those totals visually in the organiser dashboard. |
+| Gmail API (5.5.3) | Local OAuth callback and sending logic passed tests with simulated Google responses. | Complete live consent, confirm token refresh and send one approved test email. Verify inbox receipt separately from provider acceptance. |
+| Guest access | Private RSVP links worked on the development laptop. | The phone test failed with a localhost link. Test a fresh link from a public HTTPS origin on another device. |
+
+### Next steps for the current milestone
+
+1. Confirm the previously exposed client secret was disabled and replaced. Keep all credentials
+   private. Follow the [Gmail setup instructions](../README.md#connect-a-single-gmail-sender-locally).
+   Free port 3000, run `pnpm gmail:connect` and complete consent on the laptop within five minutes.
+   Use the Google test account matching the verified team account. Restart the app with `pnpm dev`.
+2. Check that the preview shows Gmail, the intended recipient and the correct functions.
+   With explicit permission, send once to a controlled inbox using a fresh test household.
+   Check provider acceptance, inbox receipt and the personalised content. Reconcile any uncertain
+   result before attempting another send.
+3. Open the invitation without signing in. Reply per function, change one reply and refresh
+   the organiser dashboard. Verify each household counts once per function and that a correction
+   replaces the earlier reply. Record the results here.
+
+### Existing functionality
+
+Other features verified locally include wedding onboarding through Step 4.4, dashboard
 countdown (`P1`), template persistence (Step 5.2), Event Management (`P4` / Step 5.3),
 Upcoming Events (`P2`), Task Management (`P5` / Step 5.4), Important Alerts (`P3`), Team
-Members (`W3`), Guest Management / RSVP (`I1–I5`), Expenses (`F1`), Admin Wedding Day Mode
+Members (`W3`), guest management, private links and per-function RSVPs, Expenses (`F1`), Admin Wedding Day Mode
 (`F3`) and Wedding Website & YouTube Live (`G1–G2`). Verified accounts manage functions at
 `/events`, tasks at `/tasks`, families at `/guests`, team invitations at `/team`, actual INR
 payments at `/expenses`, website drafts/publishing at `/website`, YouTube Live & stream-only
@@ -20,12 +47,117 @@ sessions. Open tabs update when the user signs in or out. Local dev supports
 `AUTH_DEV_AUTO_LOGIN=1` for private drafts or `AUTH_LOCAL_MAIL=1` for file-based code
 verification. Production always requires email verification.
 
-Live email delivery and deployed session cookies still need verification. Resumable email
-campaigns (`E1–E3`), vendors (`F2`), R2 photo albums/moderation (`G3–G4`), daily cron
-cleanup, Google sign-in and password recovery remain pending external provider credentials.
 The homepage demo uses sample data.
 
+### Proposed roadmap after Step 5.5.3
+
+This order is a planning suggestion. Confirm scope before starting a new phase.
+
+1. **Remote RSVP testing.** Evaluate a no-cost HTTPS deployment with a host-provided address.
+   Verify production settings and cookies, then generate a new invitation from the public
+   origin. Test on a phone outside the development network. Existing localhost links stay local.
+2. **Email campaigns and reminders (E1–E3, I5).** Extend the existing preview to resumable
+   batches of up to 50 individual messages. Track per-family outcomes, reconcile uncertain
+   sends and support safe retries. Plan delivery tracking by provider. Add immediate and
+   scheduled reminders for unanswered functions on sent invitations, followed by event updates.
+3. **Vendor discovery (F2).** Search Google Places by service and area, compare listings and
+   show contact options. Review provider costs before activation. Bookings remain outside V1.
+4. **Photo albums and thank-you emails (G3–G4).** Add private R2 storage, validated event
+   uploads, guest moderation, gallery sharing, individual downloads and expiry enforcement.
+5. **Accounts and release readiness.** Add Google sign-in separately from Gmail sending,
+   password recovery and scheduled cleanup. Verify production mail, session security,
+   mobile layouts and accessibility. Resolve the existing lint errors and run PRD release checks.
+
 ## Milestone log
+
+### Gmail invitation sender (Step 5.5.3)
+
+**Local integration verified with simulated Google responses · 2026-12-27**
+
+The Gmail option supports sending from a personal account without purchasing a custom domain.
+The local setup command checks OAuth state, a browser cookie, PKCE and verified Google identity.
+The matching team account can use Gmail for existing single-family invitations. Batches retain
+their original provider. Failed token refresh leaves the invitation pending. Ambiguous outcomes
+require review. Resend remains available through configuration.
+
+Six mail tests passed, including a loopback callback with mocked Google exchange, synthetic
+weddings, concurrent sends and timeout handling. The invitations browser test used intercepted
+delivery. Formatting, type checking, lint (`eslint . --max-warnings=0`, 0 errors/warnings as
+of 2026-12-27) and build passed. Live Gmail authorisation and a real Gmail API send are
+pending. Google Testing refresh tokens expire after seven days. Localhost RSVP links still
+require a public origin for remote guests.
+
+### Individual invitation email (Step 5.5.3)
+
+**Resend delivery to a Gmail inbox and guest RSVP verified · 2026-12-27**
+
+One eligible family can receive a personalised or general invitation with its own private
+RSVP link. Confirm & send queues the reviewed selection through `POST /api/v1/invitations/send`.
+The browser calls `POST /api/v1/mail/{id}/next` for sequence one. MongoDB stores the claim,
+provider key, result and acceptance time. Identical reviews reuse the campaign. Changed
+details stop dispatch. Manual link replacement revokes email links too. The dashboard
+tracks send status separately from attendance. Sent means Resend accepted the request.
+
+Installed the mail indexes in development. Production build, types, formatting, focused mail
+lint, household unit tests and Chromium checks passed. MongoDB tests with two synthetic
+weddings and mocked Resend covered concurrent sends, scope, RSVP token exchange, stale data,
+rejection and uncertain outcomes. Chromium intercepted dispatch.
+
+In a separate live test on 2026-12-27, the user shared a Gmail inbox screenshot showing
+the personalised greeting, wedding date and function list. The guest opened the emailed link and saved replies.
+A read-only development database check confirmed one sent invitation and five attending
+responses for the same household. The organiser dashboard still needs a visual check.
+Full lint still reports 11 existing React hook errors.
+
+Use a public HTTPS origin for guest access. Localhost links work only on the host machine.
+Multiple families remain preview-only. Uncertain sends require manual reconciliation.
+Automated retries, encrypted retry snapshots, delivery tracking and reminders are deferred.
+
+### Invitation preview and confirmation (Step 5.5.2)
+
+**Completed · Verified locally · 2026-12-27**
+
+The review screen uses `POST /api/v1/invitations/preview` to check the current wedding,
+deduplicate household IDs, identify exclusions and show each eligible family’s assigned
+functions. General cards omit the greeting. Confirm selection rechecks the preview and
+requires another review if details changed. Back keeps the selection. Confirmation lasts
+only for this review. No email, queue entry, private link or persistent campaign is created.
+
+Production build, type checking, formatting, focused lint, household and preview unit tests
+passed. The localhost-only Chromium preview run covered recipient switching, assigned
+functions, exclusions, retry, changed eligibility, confirmation and responsive layouts.
+The remaining private-link tests were outside that run. Full lint still reports 11
+existing React effect errors. Resend delivery is planned for Step 5.5.3.
+
+### Invitations dashboard and recipient selection (Step 5.5.1)
+
+**Completed · Verified locally · 2026-12-27**
+
+The dashboard uses the wedding’s existing households, functions and per-function replies.
+Teams can search, filter, page through families, add or edit a family, issue a private
+link and select eligible recipients across pages. A basic preview shows only the chosen
+family’s functions. Selections stay in the page until navigation or refresh.
+
+Filtering by function shows that function’s RSVP. Clearing the filter restores the
+household summary. The team-only preview selector includes email addresses to distinguish
+families with the same name. Invitation cards omit email addresses.
+
+Guest Management and Invitations disable link creation and replacement when a family has
+no active functions. The server checks again before replacing a link, so a stale request
+leaves the previous link and guest sessions intact. Families without email can still
+receive a manual link for active functions.
+
+The full email review and confirmation flow, delivery history and sending remain pending.
+Sent and failed counts start at zero. A private link or RSVP does not mean an email was sent.
+
+All 122 local QA checks passed, including the 13 previously failing checks. Malformed
+email domains are rejected on save and excluded from recipient selection. Long family
+names wrap across six Chromium viewport sizes from 320 to 1440 pixels. After a simulated
+read failure, Try again fetched the restored list without a browser refresh.
+All five automated household and invitation tests passed, including checks for mixed
+replies, same-name recipients and removal of the last invited function. Formatting,
+type checking and the production build passed. Repository lint still reports 11
+existing React effect errors.
 
 ### Sidebar responsiveness, icon polish and full-app Chrome QA
 

@@ -1,5 +1,7 @@
 'use client';
 
+import type { Delivery } from '@/modules/mail/preview.types';
+import { InvitationsView } from '@/modules/households/components/invitations-view';
 import Link from 'next/link';
 import { AdminDayModeLink } from '@/components/admin-day-mode-link';
 import { LiveStreamIcon } from '@/components/live-stream-icon';
@@ -20,7 +22,7 @@ const navItems = [
   { icon: 'payments', label: 'Expenses', href: '/expenses', active: false },
   { icon: 'storefront', label: 'Vendors', href: null, active: false },
   { icon: 'group', label: 'Guest Management', href: '/guests', active: true },
-  { icon: 'mail', label: 'Invitations', href: null, active: false },
+  { icon: 'mail', label: 'Invitations', href: '/invitations', active: false },
   { icon: 'language', label: 'Wedding Website', href: '/website', active: false },
   { icon: 'photo_library', label: 'Photo Gallery', href: null, active: false },
   { icon: 'live_tv', label: 'Live Streaming', href: '/live-streaming', active: false },
@@ -193,6 +195,8 @@ function ConfirmRemoveFamilyDialog({
 }
 
 export function GuestsView({
+  invitations = false,
+  deliveries = {},
   fullName,
   weddingName,
   weddingDateLabel,
@@ -202,6 +206,8 @@ export function GuestsView({
   localOnly,
   showDayMode = false,
 }: {
+  invitations?: boolean;
+  deliveries?: Record<string, Delivery>;
   fullName: string;
   weddingName: string;
   weddingDateLabel: string;
@@ -385,7 +391,9 @@ export function GuestsView({
               <Link
                 key={item.label}
                 href={item.href}
-                aria-current={item.active ? 'page' : undefined}
+                aria-current={
+                  item.href === (invitations ? '/invitations' : '/guests') ? 'page' : undefined
+                }
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
               >
                 {item.icon === 'live_tv' ? (
@@ -422,7 +430,9 @@ export function GuestsView({
             >
               ← Overview
             </Link>
-            <h1 className="text-headline-sm font-bold tracking-tight">Guest Management</h1>
+            <h1 className="text-headline-sm font-bold tracking-tight">
+              {invitations ? 'Invitations' : 'Guest Management'}
+            </h1>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {!localOnly && (
@@ -445,217 +455,259 @@ export function GuestsView({
           </div>
         </header>
 
-        <main className="mx-auto flex max-w-[1088px] flex-col gap-6 p-5 sm:p-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="font-display text-headline-lg text-primary">Invited families</h2>
-              <p className="mt-1 text-body-md text-on-surface-variant">
-                One primary contact per household. Counts families, not individual guests.
+        {invitations && !localOnly ? (
+          <main className="mx-auto max-w-[1200px] p-4 sm:p-6">
+            {feedback && (
+              <p role="status" className="mb-3 text-primary">
+                {feedback}
               </p>
-            </div>
-            {!localOnly && (
-              <div className="flex flex-wrap gap-2 text-label-md">
-                <span className="rounded-full border border-outline-variant bg-white px-3 py-1 text-primary">
-                  {counts.total} {counts.total === 1 ? 'family' : 'families'}
-                </span>
-                <span className="rounded-full bg-secondary-container/70 px-3 py-1 text-primary">
-                  {counts.yes} attending
-                </span>
-                <span className="rounded-full bg-surface-container-high px-3 py-1 text-on-surface-variant">
-                  {counts.no} not attending
-                </span>
-                <span className="rounded-full bg-tertiary-fixed/50 px-3 py-1 text-on-tertiary-fixed">
-                  {counts.pending} awaiting
-                </span>
-              </div>
             )}
-          </div>
-
-          {localOnly ? (
-            <div
-              role="note"
-              className="rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 p-4 text-body-sm text-on-tertiary-fixed"
-            >
-              You are signed in with a local auto-login draft account. Guest management requires a
-              verified account with a saved wedding workspace.
-            </div>
-          ) : (
-            <>
-              {feedback && (
-                <p
-                  role="status"
-                  className="rounded-xl bg-secondary-container/50 px-4 py-3 text-body-sm text-primary"
-                >
-                  {feedback}
+            {pageError && (
+              <p role="alert" className="mb-3 text-error">
+                {pageError}
+              </p>
+            )}
+            <InvitationsView
+              initialDeliveries={deliveries}
+              timeZone={initialData.timeZone}
+              onSent={(id) =>
+                setItems((old) =>
+                  old.map((item) => (item.id === id ? { ...item, hasActiveLink: true } : item)),
+                )
+              }
+              items={items}
+              events={initialData.events}
+              onEdit={(household) =>
+                setDrawer(
+                  household
+                    ? { open: true, mode: 'edit', household }
+                    : { open: true, mode: 'create' },
+                )
+              }
+              onLink={handleGenerateLink}
+              busy={Boolean(linkBusyId)}
+            />
+          </main>
+        ) : (
+          <main className="mx-auto flex max-w-[1088px] flex-col gap-6 p-5 sm:p-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-headline-lg text-primary">Invited families</h2>
+                <p className="mt-1 text-body-md text-on-surface-variant">
+                  One primary contact per household. Counts families, not individual guests.
                 </p>
-              )}
-              {pageError && (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-error-container/70 px-4 py-3 text-body-sm text-on-error-container"
-                >
-                  {pageError}
-                </p>
-              )}
-
-              <section
-                aria-label="Filter families"
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-outline-variant bg-white p-4"
-              >
-                <input
-                  type="search"
-                  aria-label="Search family name"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search family name…"
-                  className="min-h-9 flex-1 rounded-xl border border-outline-variant bg-white px-3 py-1.5 text-body-sm outline-none focus:border-primary-container sm:max-w-xs"
-                />
-                <select
-                  aria-label="Filter by function"
-                  value={eventFilter}
-                  onChange={(e) => setEventFilter(e.target.value)}
-                  className="min-h-9 rounded-xl border border-outline-variant bg-white px-3 py-1.5 text-body-sm outline-none focus:border-primary-container"
-                >
-                  <option value="">All functions</option>
-                  {initialData.events.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.name}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Reply status">
-                  {(
-                    [
-                      ['', 'All'],
-                      ['YES', 'Attending'],
-                      ['NO', 'Not attending'],
-                      ['PENDING', 'Awaiting'],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => setAnswerFilter(value)}
-                      aria-pressed={answerFilter === value}
-                      className={`min-h-9 cursor-pointer rounded-full px-3 py-1 text-label-md ${
-                        answerFilter === value
-                          ? 'bg-primary-container text-white'
-                          : 'border border-outline-variant bg-white text-on-surface-variant hover:bg-surface-container-low'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              {visibleItems.length === 0 ? (
-                <section className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-outline-variant bg-white p-10 text-center">
-                  <span className="grid size-14 place-items-center rounded-full bg-surface-container-low text-primary">
-                    <span aria-hidden="true" className="symbol text-[28px]">
-                      group
-                    </span>
+              </div>
+              {!localOnly && (
+                <div className="flex flex-wrap gap-2 text-label-md">
+                  <span className="rounded-full border border-outline-variant bg-white px-3 py-1 text-primary">
+                    {counts.total} {counts.total === 1 ? 'family' : 'families'}
                   </span>
-                  <h3 className="font-display text-headline-md text-primary">
-                    {items.length === 0 ? 'Bring your guests together' : 'No matching families'}
-                  </h3>
-                  <p className="max-w-md text-body-md text-on-surface-variant">
-                    {items.length === 0
-                      ? 'Add one primary contact per household, choose their invited functions, and share a private RSVP link.'
-                      : 'Try clearing your search or filter.'}
-                  </p>
-                  {items.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setDrawer({ open: true, mode: 'create' })}
-                      className="min-h-11 cursor-pointer rounded-xl bg-primary-container px-5 py-2.5 text-label-lg text-white hover:bg-primary"
-                    >
-                      + Add your first family
-                    </button>
-                  )}
-                </section>
-              ) : (
-                <ul className="space-y-3">
-                  {visibleItems.map((family) => (
-                    <li
-                      key={family.id}
-                      className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-white p-5 shadow-ambient sm:flex-row sm:items-start sm:justify-between"
-                    >
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-headline-md text-primary">
-                            {family.contactName}
-                          </h3>
-                          <span className="rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm text-primary">
-                            {family.cardStyle === 'NAMED' ? 'Named card' : 'General card'}
-                          </span>
-                          {!family.email && (
-                            <span className="rounded-full bg-tertiary-fixed/60 px-2.5 py-0.5 text-label-sm text-on-tertiary-fixed">
-                              Email missing
-                            </span>
-                          )}
-                          {family.hasActiveLink && (
-                            <span className="rounded-full bg-secondary-container/50 px-2.5 py-0.5 text-label-sm text-primary">
-                              Link active
-                            </span>
-                          )}
-                        </div>
-                        {family.email && (
-                          <p className="text-body-sm text-on-surface-variant">{family.email}</p>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                          {family.replies.map((reply) => {
-                            const style = replyLabels[reply.answer];
-                            return (
-                              <span
-                                key={reply.eventId}
-                                className={`rounded-full px-2.5 py-1 text-label-sm ${style.className}`}
-                              >
-                                {reply.eventName}: {style.label}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                        <button
-                          type="button"
-                          disabled={linkBusyId === family.id}
-                          onClick={() => handleGenerateLink(family)}
-                          className="min-h-9 cursor-pointer rounded-xl bg-primary-container px-3.5 py-1.5 text-label-md text-white hover:bg-primary disabled:opacity-60"
-                        >
-                          {linkBusyId === family.id
-                            ? 'Generating…'
-                            : family.hasActiveLink
-                              ? 'Replace link'
-                              : 'Get private link'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDrawer({ open: true, mode: 'edit', household: family })}
-                          className="min-h-9 cursor-pointer rounded-xl border border-outline-variant px-3 py-1.5 text-label-md text-primary hover:bg-surface-container-low"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRemoveError('');
-                            setRemoving(family);
-                          }}
-                          className="min-h-9 cursor-pointer rounded-xl px-3 py-1.5 text-label-md text-error hover:bg-error-container/50"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                  <span className="rounded-full bg-secondary-container/70 px-3 py-1 text-primary">
+                    {counts.yes} attending
+                  </span>
+                  <span className="rounded-full bg-surface-container-high px-3 py-1 text-on-surface-variant">
+                    {counts.no} not attending
+                  </span>
+                  <span className="rounded-full bg-tertiary-fixed/50 px-3 py-1 text-on-tertiary-fixed">
+                    {counts.pending} awaiting
+                  </span>
+                </div>
               )}
-            </>
-          )}
-        </main>
+            </div>
+
+            {localOnly ? (
+              <div
+                role="note"
+                className="rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/40 p-4 text-body-sm text-on-tertiary-fixed"
+              >
+                You are signed in with a local auto-login draft account. Guest management requires a
+                verified account with a saved wedding workspace.
+              </div>
+            ) : (
+              <>
+                {feedback && (
+                  <p
+                    role="status"
+                    className="rounded-xl bg-secondary-container/50 px-4 py-3 text-body-sm text-primary"
+                  >
+                    {feedback}
+                  </p>
+                )}
+                {pageError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl bg-error-container/70 px-4 py-3 text-body-sm text-on-error-container"
+                  >
+                    {pageError}
+                  </p>
+                )}
+
+                <section
+                  aria-label="Filter families"
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-outline-variant bg-white p-4"
+                >
+                  <input
+                    type="search"
+                    aria-label="Search family name"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search family name…"
+                    className="min-h-9 flex-1 rounded-xl border border-outline-variant bg-white px-3 py-1.5 text-body-sm outline-none focus:border-primary-container sm:max-w-xs"
+                  />
+                  <select
+                    aria-label="Filter by function"
+                    value={eventFilter}
+                    onChange={(e) => setEventFilter(e.target.value)}
+                    className="min-h-9 rounded-xl border border-outline-variant bg-white px-3 py-1.5 text-body-sm outline-none focus:border-primary-container"
+                  >
+                    <option value="">All functions</option>
+                    {initialData.events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Reply status">
+                    {(
+                      [
+                        ['', 'All'],
+                        ['YES', 'Attending'],
+                        ['NO', 'Not attending'],
+                        ['PENDING', 'Awaiting'],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setAnswerFilter(value)}
+                        aria-pressed={answerFilter === value}
+                        className={`min-h-9 cursor-pointer rounded-full px-3 py-1 text-label-md ${
+                          answerFilter === value
+                            ? 'bg-primary-container text-white'
+                            : 'border border-outline-variant bg-white text-on-surface-variant hover:bg-surface-container-low'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                {visibleItems.length === 0 ? (
+                  <section className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-outline-variant bg-white p-10 text-center">
+                    <span className="grid size-14 place-items-center rounded-full bg-surface-container-low text-primary">
+                      <span aria-hidden="true" className="symbol text-[28px]">
+                        group
+                      </span>
+                    </span>
+                    <h3 className="font-display text-headline-md text-primary">
+                      {items.length === 0 ? 'Bring your guests together' : 'No matching families'}
+                    </h3>
+                    <p className="max-w-md text-body-md text-on-surface-variant">
+                      {items.length === 0
+                        ? 'Add one primary contact per household, choose their invited functions, and share a private RSVP link.'
+                        : 'Try clearing your search or filter.'}
+                    </p>
+                    {items.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDrawer({ open: true, mode: 'create' })}
+                        className="min-h-11 cursor-pointer rounded-xl bg-primary-container px-5 py-2.5 text-label-lg text-white hover:bg-primary"
+                      >
+                        + Add your first family
+                      </button>
+                    )}
+                  </section>
+                ) : (
+                  <ul className="space-y-3">
+                    {visibleItems.map((family) => (
+                      <li
+                        key={family.id}
+                        className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-white p-5 shadow-ambient sm:flex-row sm:items-start sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-headline-md text-primary">
+                              {family.contactName}
+                            </h3>
+                            <span className="rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm text-primary">
+                              {family.cardStyle === 'NAMED' ? 'Named card' : 'General card'}
+                            </span>
+                            {!family.email && (
+                              <span className="rounded-full bg-tertiary-fixed/60 px-2.5 py-0.5 text-label-sm text-on-tertiary-fixed">
+                                Email missing
+                              </span>
+                            )}
+                            {family.hasActiveLink && (
+                              <span className="rounded-full bg-secondary-container/50 px-2.5 py-0.5 text-label-sm text-primary">
+                                Link active
+                              </span>
+                            )}
+                          </div>
+                          {family.email && (
+                            <p className="text-body-sm text-on-surface-variant">{family.email}</p>
+                          )}
+                          <div className="flex flex-wrap gap-2">
+                            {!family.replies.length && (
+                              <span className="text-body-sm text-on-surface-variant">
+                                Edit this family and select a function to share a link.
+                              </span>
+                            )}
+                            {family.replies.map((reply) => {
+                              const style = replyLabels[reply.answer];
+                              return (
+                                <span
+                                  key={reply.eventId}
+                                  className={`rounded-full px-2.5 py-1 text-label-sm ${style.className}`}
+                                >
+                                  {reply.eventName}: {style.label}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                          <button
+                            type="button"
+                            disabled={linkBusyId === family.id || !family.replies.length}
+                            onClick={() => handleGenerateLink(family)}
+                            className="min-h-9 cursor-pointer rounded-xl bg-primary-container px-3.5 py-1.5 text-label-md text-white hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {linkBusyId === family.id
+                              ? 'Generating…'
+                              : family.hasActiveLink
+                                ? 'Replace link'
+                                : 'Get private link'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDrawer({ open: true, mode: 'edit', household: family })
+                            }
+                            className="min-h-9 cursor-pointer rounded-xl border border-outline-variant px-3 py-1.5 text-label-md text-primary hover:bg-surface-container-low"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRemoveError('');
+                              setRemoving(family);
+                            }}
+                            className="min-h-9 cursor-pointer rounded-xl px-3 py-1.5 text-label-md text-error hover:bg-error-container/50"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </main>
+        )}
       </div>
 
       {!localOnly && (

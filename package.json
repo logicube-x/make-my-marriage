@@ -15,6 +15,9 @@
     "db:expense-indexes": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/expense-indexes.mjs",
     "db:household-indexes": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/household-indexes.mjs",
     "db:wedding-indexes": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wedding-indexes.mjs",
+    "db:mail-indexes": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mail-indexes.mjs",
+    "gmail:connect": "node --env-file=.env.local scripts/connect-gmail.mjs",
+    "test:mail": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/mail/preview.test.mjs tests/mail.integration.mjs tests/gmail-connection.test.mjs",
     "db:check": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-mongodb.mjs",
     "test:auth": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/auth.integration.mjs",
     "test:countdown": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/onboarding/wedding-countdown.test.mjs",
@@ -40,8 +43,10 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "google-auth-library": "^11.4.1",
     "mongoose": "9.13.6",
     "next": "16.5.3",
+    "nodemailer": "^11.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1"

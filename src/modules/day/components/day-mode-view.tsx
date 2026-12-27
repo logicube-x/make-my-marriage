@@ -18,7 +18,7 @@ const navItems = [
   { icon: 'payments', label: 'Expenses', href: '/expenses' },
   { icon: 'storefront', label: 'Vendors', href: null },
   { icon: 'group', label: 'Guest Management', href: '/guests' },
-  { icon: 'mail', label: 'Invitations', href: null },
+  { icon: 'mail', label: 'Invitations', href: '/invitations' },
   { icon: 'language', label: 'Wedding Website', href: '/website' },
   { icon: 'photo_library', label: 'Photo Gallery', href: null },
   { icon: 'live_tv', label: 'Live Streaming', href: '/live-streaming' },

@@ -346,3 +346,44 @@ export async function updateGuestReplyAtomic(
     ...(entry.answeredAt && { answeredAt: entry.answeredAt.toISOString() }),
   };
 }
+
+// An email grant shares the current version so manual replacement revokes it too.
+export async function addEmailGrant(
+  weddingId: string,
+  householdId: string,
+  inviteVersion: number,
+  email: string,
+  rev: number,
+  tokenDigest: string,
+  expiresAt: Date,
+  session: ClientSession,
+) {
+  const family = await Household.findOneAndUpdate(
+    {
+      _id: householdId,
+      weddingId,
+      inviteVersion,
+      email,
+      ...(rev === 0 ? { $or: [{ rev: 0 }, { rev: { $exists: false } }] } : { rev }),
+    },
+    { $set: { updatedAt: new Date() } },
+    { session },
+  );
+  if (!family) return false;
+  await AccessGrant.create(
+    [{ weddingId, householdId, inviteVersion, tokenDigest, expiresAt, kind: 'FAMILY' }],
+    { session },
+  );
+  return true;
+}
+
+export async function revokeEmailGrant(
+  weddingId: string,
+  householdId: string,
+  tokenDigest: string,
+) {
+  await AccessGrant.updateOne(
+    { weddingId, householdId, tokenDigest, kind: 'FAMILY' },
+    { $set: { revokedAt: new Date() } },
+  );
+}

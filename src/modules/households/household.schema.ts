@@ -11,7 +11,8 @@ import {
 
 const objectIdPattern = /^[a-f0-9]{24}$/;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
-const emailPattern = /^[^\s@,<>.]+(?:\.[^\s@,<>.]+)*@[^\s@,<>.]+(?:\.[^\s@,<>.]+)+$/;
+const localPartPattern = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
+const domainLabelPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const controlChars = /\p{Cc}/u;
 
 const createKeys = new Set(['contactName', 'email', 'cardStyle', 'eventIds']);
@@ -37,11 +38,24 @@ function cleanContactName(value: unknown) {
   return trimmed;
 }
 
-function cleanEmail(value: unknown) {
+export function cleanEmail(value: unknown) {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim().toLowerCase();
   if (!trimmed) return '';
-  if (trimmed.length > 254 || !emailPattern.test(trimmed)) return undefined;
+  if (trimmed.length > 254) return undefined;
+  const [local, domain, extra] = trimmed.split('@');
+  if (!local || !domain || extra !== undefined) return undefined;
+  if (
+    local.length > 64 ||
+    !localPartPattern.test(local) ||
+    local.startsWith('.') ||
+    local.endsWith('.') ||
+    local.includes('..')
+  )
+    return undefined;
+  const labels = domain.split('.');
+  if (labels.length < 2 || !labels.every((label) => domainLabelPattern.test(label)))
+    return undefined;
   return trimmed;
 }
 

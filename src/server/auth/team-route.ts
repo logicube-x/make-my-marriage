@@ -93,7 +93,7 @@ type RouteHandler = (context: {
   requestId: string;
 }) => Promise<NextResponse>;
 
-export function teamRoute(routeTemplate: string, handler: RouteHandler) {
+export function teamRoute(routeTemplate: string, handler: RouteHandler, maxBytes = 16384) {
   return async function handle(req: NextRequest) {
     const requestId = randomUUID();
     const start = Date.now();
@@ -120,7 +120,7 @@ export function teamRoute(routeTemplate: string, handler: RouteHandler) {
               (req.headers.get('content-length') === '0' || !req.headers.get('content-length'))
             );
           if (needsJsonBody) {
-            const parsed = await parseJsonBody(req);
+            const parsed = await parseJsonBody(req, maxBytes);
             if (!parsed.ok) {
               response = parsed.response;
             } else {

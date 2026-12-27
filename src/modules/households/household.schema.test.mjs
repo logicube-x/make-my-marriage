@@ -10,6 +10,29 @@ const {
   householdPatchSchema,
 } = await import('./household.schema.ts');
 
+test('household email validation rejects malformed domains on create and edit', () => {
+  const family = {
+    contactName: 'Test family',
+    cardStyle: 'GENERAL',
+    eventIds: ['6851a4e50b67b1cd7e203a41'],
+  };
+  for (const email of [
+    'test@-bad.example.invalid',
+    'test@bad-.example.invalid',
+    'test@bad_label.example.invalid',
+    'test@example..invalid',
+    'test@' + 'a'.repeat(64) + '.invalid',
+    'test..name@example.invalid',
+    'test@@example.invalid',
+  ]) {
+    assert.equal(householdCreateSchema({ ...family, email }).ok, false, email);
+    assert.equal(householdPatchSchema({ rev: 0, email }).ok, false, email);
+  }
+  const email = 'test.name+qa@my-family.example.invalid';
+  assert.equal(householdCreateSchema({ ...family, email }).ok, true);
+  assert.equal(householdPatchSchema({ rev: 0, email }).ok, true);
+});
+
 test('household create and patch schemas reject duplicates and unsafe fields', () => {
   const e1 = '6851a4e50b67b1cd7e203a41';
   const e2 = '6851a4e50b67b1cd7e203a42';

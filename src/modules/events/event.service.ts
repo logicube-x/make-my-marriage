@@ -33,6 +33,8 @@ import {
 import type { TeamAccount } from '@/server/auth/session';
 import { connectMongoDB } from '@/server/mongodb';
 
+export { hasActiveEvent } from '@/modules/events/event.repository';
+
 function toSummary(
   event: StoredEvent,
   pendingTaskCount = 0,

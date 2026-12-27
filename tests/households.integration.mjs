@@ -249,6 +249,7 @@ test('households, private guest links, independent per-event RSVP, privacy, and 
       body: {},
     });
     assert.equal(mansuriLink1.status, 201);
+    assert.equal(patelLink.status, 201); // Manual sharing does not require an email address.
     const mansuriToken1 = mansuriLink1.json.data.inviteUrl.split('#token=')[1];
     const shahToken = shahLink.json.data.inviteUrl.split('#token=')[1];
     const patelToken = patelLink.json.data.inviteUrl.split('#token=')[1];
@@ -476,6 +477,53 @@ test('households, private guest links, independent per-event RSVP, privacy, and 
       ).status,
       401,
     );
+
+    // A stale dashboard must not issue or rotate a link after the last function is removed.
+    const unsent = await call('/api/v1/households', {
+      method: 'POST',
+      cookieName: sessionName,
+      cookie: cookieA,
+      csrf: csrfA,
+      body: { contactName: 'New family', cardStyle: 'GENERAL', eventIds: [receptionId] },
+    });
+    assert.equal(unsent.status, 201);
+    const removed = await call(`/api/v1/events/${receptionId}`, {
+      method: 'DELETE',
+      cookieName: sessionName,
+      cookie: cookieA,
+      csrf: csrfA,
+      body: { rev: receptionRes.json.data.event.rev },
+    });
+    assert.equal(removed.status, 204);
+    const issueLink = (id) =>
+      call(`/api/v1/households/${id}/replace-link`, {
+        method: 'POST',
+        cookieName: sessionName,
+        cookie: cookieA,
+        csrf: csrfA,
+        body: {},
+      });
+    for (const family of [unsent.json.data.household, shahRes.json.data.household]) {
+      const householdId = new Types.ObjectId(family.id);
+      const query = { weddingId: memberA.weddingId, _id: householdId };
+      const before = await households.findOne(query);
+      const blocked = await issueLink(family.id);
+      assert.equal(blocked.status, 409);
+      assert.equal(blocked.json.error.code, 'NO_ACTIVE_EVENTS');
+      assert.equal((await households.findOne(query)).inviteVersion, before.inviteVersion);
+      assert.equal(
+        await grants.countDocuments({ weddingId: memberA.weddingId, householdId }),
+        family.id === shahId ? 1 : 0,
+      );
+    }
+    const stillSignedIn = await call('/api/v1/guest/invitation', {
+      cookieName: guestSessionName,
+      cookie: shahGuest,
+    });
+    assert.equal(stillSignedIn.status, 200);
+    assert.deepEqual(stillSignedIn.json.data.events, []);
+    // Mansuri still has Mehendi.
+    assert.equal((await issueLink(mansuriId)).status, 201);
 
     // Delete Patel household revokes open guest session immediately.
     assert.equal(

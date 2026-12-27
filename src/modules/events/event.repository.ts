@@ -71,6 +71,20 @@ export async function findActiveEvents(weddingId: string): Promise<StoredEvent[]
   return docs.map(mapEvent);
 }
 
+export async function hasActiveEvent(
+  weddingId: string,
+  eventIds: string[],
+  session: ClientSession,
+): Promise<boolean> {
+  if (!eventIds.length) return false;
+  const match = await WeddingEvent.exists({
+    weddingId,
+    _id: { $in: eventIds },
+    removedAt: null,
+  }).session(session);
+  return Boolean(match);
+}
+
 export async function findActiveEventById(
   weddingId: string,
   eventId: string,

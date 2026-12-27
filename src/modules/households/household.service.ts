@@ -1,7 +1,10 @@
 import 'server-only';
 import { Types } from 'mongoose';
 import { findActiveEventById, findActiveEvents } from '@/modules/events/event.repository';
+import { hasActiveEvent } from '@/modules/events/event.service';
 import {
+  addEmailGrant,
+  revokeEmailGrant,
   deleteHouseholdById,
   findActiveFamilyGrantByDigest,
   findActiveLinkHouseholdIds,
@@ -372,6 +375,11 @@ export async function replaceHouseholdLink(
   const expiresAt = new Date(maxExpiry);
   const db = await connectMongoDB();
   const newVersion = await db.transaction(async (session) => {
+    // A removed function can still have a stored reply. Check before revoking any grant.
+    const family = await findHouseholdById(scope.weddingId, householdId, session);
+    if (!family) return null;
+    const eventIds = family.replies.map((reply) => reply.eventId);
+    if (!(await hasActiveEvent(scope.weddingId, eventIds, session))) return 'NO_ACTIVE_EVENTS';
     return replaceFamilyGrantInTransaction(
       scope.weddingId,
       householdId,
@@ -383,6 +391,14 @@ export async function replaceHouseholdLink(
 
   if (newVersion === null) {
     return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Family record not found.' };
+  }
+  if (newVersion === 'NO_ACTIVE_EVENTS') {
+    return {
+      ok: false,
+      status: 409,
+      code: 'NO_ACTIVE_EVENTS',
+      message: 'Select at least one active function for this family before sharing a link.',
+    };
   }
 
   const baseOrigin = (process.env.APP_ORIGIN?.trim() || origin).replace(/\/+$/, '');
@@ -634,5 +650,37 @@ export async function submitGuestRsvp(
     currentAnswer: entry.answer,
     currentRev: entry.rev,
     message: 'This reply was updated elsewhere. Refresh to see the latest answer.',
+  };
+}
+
+export async function issueEmailLink(
+  account: TeamAccount,
+  family: { id: string; inviteVersion: number; email: string; rev: number },
+  origin: string,
+) {
+  const scope = await resolveWeddingScope(account);
+  if (!scope.ok) return null;
+  const expiresAt = new Date(
+    Math.min(Date.now() + defaultFamilyGrantMs, scope.contactsEndAt?.getTime() ?? Infinity),
+  );
+  if (expiresAt.getTime() <= Date.now()) return null;
+  const raw = token();
+  const db = await connectMongoDB();
+  const created = await db.transaction((session) =>
+    addEmailGrant(
+      scope.weddingId,
+      family.id,
+      family.inviteVersion,
+      family.email,
+      family.rev,
+      digest(raw),
+      expiresAt,
+      session,
+    ),
+  );
+  if (!created) return null;
+  return {
+    url: origin + '/invite#token=' + raw,
+    revoke: () => revokeEmailGrant(scope.weddingId, family.id, digest(raw)),
   };
 }

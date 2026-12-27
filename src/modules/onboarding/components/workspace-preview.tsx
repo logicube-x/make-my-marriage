@@ -256,6 +256,7 @@ export function WorkspacePreview({
             label === 'Tasks' ||
             label === 'Expenses' ||
             label === 'Guest Management' ||
+            label === 'Invitations' ||
             label === 'Wedding Website' ||
             label === 'Live Streaming' ||
             label === 'Team Members' ? (
@@ -270,11 +271,13 @@ export function WorkspacePreview({
                         ? '/expenses'
                         : label === 'Guest Management'
                           ? '/guests'
-                          : label === 'Wedding Website'
-                            ? '/website'
-                            : label === 'Live Streaming'
-                              ? '/live-streaming'
-                              : '/team'
+                          : label === 'Invitations'
+                            ? '/invitations'
+                            : label === 'Wedding Website'
+                              ? '/website'
+                              : label === 'Live Streaming'
+                                ? '/live-streaming'
+                                : '/team'
                 }
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >
@@ -423,6 +426,12 @@ export function WorkspacePreview({
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
               >
                 Guests
+              </Link>
+              <Link
+                href="/invitations"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Invitations
               </Link>
               <Link
                 href="/website"

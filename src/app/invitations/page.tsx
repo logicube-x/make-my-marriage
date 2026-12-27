@@ -1,0 +1,43 @@
+import { invitationHistory } from '@/modules/mail/mail.service';
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { SessionSync } from '@/modules/auth/components/session-sync';
+import { GuestsView } from '@/modules/households/components/guests-view';
+import { listHouseholds } from '@/modules/households/household.service';
+import { readWorkspaceMeta } from '@/modules/onboarding/onboarding.service';
+import { currentAccount } from '@/server/auth/session';
+
+export const metadata: Metadata = { title: 'Invitations — Make My Marriage' };
+
+export default async function InvitationsPage() {
+  const account = await currentAccount();
+  if (!account) redirect('/login');
+  const [meta, result] = await Promise.all([readWorkspaceMeta(account), listHouseholds(account)]);
+  if (!meta) redirect('/onboarding');
+  if (!result.ok && !account.localOnly) throw new Error('Could not load invitations');
+  return (
+    <>
+      <SessionSync />
+      <GuestsView
+        invitations
+        deliveries={await invitationHistory(account)}
+        fullName={account.user.fullName}
+        weddingName={meta.weddingName}
+        initials={meta.initials}
+        weddingDateLabel={meta.weddingDateLabel}
+        initialData={
+          result.ok
+            ? result.data
+            : {
+                items: [],
+                events: [],
+                timeZone: meta.details.timeZone,
+                counts: { total: 0, yes: 0, no: 0, pending: 0 },
+              }
+        }
+        localOnly={account.localOnly}
+        showDayMode={account.membership?.role === 'ADMIN'}
+      />
+    </>
+  );
+}

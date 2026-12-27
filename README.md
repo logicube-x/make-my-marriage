@@ -60,6 +60,42 @@ For deployment, set `APP_ORIGIN` to the exact public HTTPS origin without a trai
 `AUTH_DEV_AUTO_LOGIN` and `AUTH_LOCAL_MAIL` unset. Production requires verified email. Google sign-in and
 password recovery are not connected yet.
 
+### Single-family invitation emails
+
+Run `pnpm db:mail-indexes` once per database for campaign, history and 90-day expiry indexes.
+Use the sender settings above. In Invitations, preview one eligible family and choose
+**Confirm & send** to request a real email. Multiple selections remain preview-only.
+A localhost RSVP link works only on the machine running the app. Use the public HTTPS
+origin for guests. Sent indicates provider acceptance. Check uncertain outcomes with the recorded provider
+before attempting another send. Repeat confirmations of identical content reuse the result.
+
+Run `pnpm test:mail` against a development database. It uses synthetic weddings and
+intercepts provider requests without sending email.
+
+#### Connect a single Gmail sender locally
+
+Resend remains the default. For Gmail, enable Gmail API, allow the sender as a Google test
+user and register a web client with redirect URI
+`http://localhost:3000/api/v1/mail/google/callback`. Put `GMAIL_CLIENT_ID`,
+`GMAIL_CLIENT_SECRET` and `GMAIL_REDIRECT_URI` in the ignored `.env.local`. Never commit
+or share credentials. Rotate any exposed secret first.
+
+1. Stop the dev server, then run `pnpm gmail:connect`. A temporary loopback listener uses
+   port 3000 for five minutes. It handles the callback outside the application API.
+2. Open [local Gmail setup](http://localhost:3000/connect-gmail) on the same computer.
+   Choose the same verified address used to sign in to Make My Marriage. Google asks for
+   email identity and permission to send. No inbox read permission is needed.
+3. On success the command updates `.env.local` with `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER`
+   and `INVITATION_PROVIDER=gmail`. Restart with `pnpm dev`. Check the provider in the preview
+   before confirming. Gmail mode limits invitation sending to the matching team account.
+   Account verification emails are unchanged.
+
+In Google Testing mode, reconnect after seven days. To switch back, set
+`INVITATION_PROVIDER=resend` and restart. Pending sends require their original provider.
+For an unknown outcome, check Gmail Sent or Resend before taking action. There is no
+automatic fallback. To disconnect, revoke the app in your Google account and remove the
+saved refresh token. The local setup command is for development only.
+
 The implemented endpoints under `/api/v1/auth` follow the [API design](docs/API_DESIGN.md).
 Registration accepts `fullName`, `email` and `password`. Verification accepts `token` and the
 browser's verification cookie. Login accepts `email` and `password`. Read the current account
