@@ -6,7 +6,14 @@ import type {
   CampaignRecipientsPage,
   CampaignSummary,
   DeliveryStatus,
+  MailPurpose,
 } from '@/modules/mail/preview.types';
+
+function purposeLabel(purpose: MailPurpose) {
+  if (purpose === 'REMINDER') return 'Reminder';
+  if (purpose === 'UPDATE') return 'Schedule update';
+  return 'Invitation';
+}
 
 const statusOptions: readonly ('' | DeliveryStatus)[] = [
   '',
@@ -394,6 +401,9 @@ export function CampaignPanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-full px-2.5 py-0.5 text-label-sm ${badge.className}`}>
                       {badge.text}
+                    </span>
+                    <span className="rounded-full bg-primary-fixed/40 px-2.5 py-0.5 text-label-sm text-primary">
+                      {purposeLabel(campaign.purpose)}
                     </span>
                     <span className="rounded-full bg-white px-2.5 py-0.5 text-label-sm text-on-surface-variant border border-outline-variant/60">
                       {campaign.provider === 'gmail' ? 'Gmail' : 'Resend'}

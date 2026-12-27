@@ -15,13 +15,19 @@ import {
   recordRecipientOutcome,
   weddingBatches,
 } from '@/modules/mail/mail.repository';
-import { previewInvitations } from '@/modules/mail/preview.service';
+import {
+  ensureUpdatePermission,
+  isMailPurpose,
+  previewInvitations,
+} from '@/modules/mail/preview.service';
+import { readWorkspaceMeta } from '@/modules/onboarding/onboarding.service';
 import type {
   CampaignRecipientRow,
   CampaignRecipientsPage,
   CampaignSummary,
   Delivery,
   DeliveryStatus,
+  MailPurpose,
 } from '@/modules/mail/preview.types';
 import { invitationSender } from '@/modules/mail/sender';
 import type { TeamAccount } from '@/server/auth/session';
@@ -127,7 +133,8 @@ function summarizeCampaign(batches: SavedBatch[]): CampaignSummary | null {
   return {
     campaignId: first.campaignId.toString(),
     provider: first.provider,
-    purpose: 'INVITATION',
+    purpose: first.purpose as MailPurpose,
+    ...(first.eventIds?.length && { eventIds: first.eventIds }),
     ...(singleStatus && { status: singleStatus }),
     total,
     sent,
@@ -164,7 +171,8 @@ export async function invitationHistory(account: TeamAccount): Promise<Record<st
   const history: Record<string, Delivery> = {};
   if (!account.membership) return history;
   const nowMs = Date.now();
-  for (const batch of await weddingBatches(account.membership.weddingId)) {
+  // Only INVITATION campaigns drive the Invitation status column; reminders and updates stay in campaign history.
+  for (const batch of await weddingBatches(account.membership.weddingId, 'INVITATION')) {
     for (const row of batch.recipients) {
       const id = row.householdId.toString();
       const status = effectiveRecipientStatus(batch, row.status, nowMs);
@@ -305,7 +313,7 @@ export async function confirmInvitation(
 
   if (
     !validHouseholdId(campaignId) ||
-    purpose !== 'INVITATION' ||
+    !isMailPurpose(purpose) ||
     !Array.isArray(householdIds) ||
     householdIds.length === 0 ||
     householdIds.length > MAX_CAMPAIGN_HOUSEHOLDS ||
@@ -319,11 +327,27 @@ export async function confirmInvitation(
 
   const uniqueHouseholds = [...new Set(householdIds as string[])];
   const validEventIds = Array.isArray(eventIds) ? (eventIds as string[]) : undefined;
-  const fingerprint = selectionFingerprint('INVITATION', uniqueHouseholds, validEventIds);
+  if (purpose === 'UPDATE' && !validEventIds?.length) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'INVALID_INPUT',
+      message: 'Select at least one affected wedding function for a schedule update.',
+    };
+  }
+  const fingerprint = selectionFingerprint(purpose, uniqueHouseholds, validEventIds);
 
   const existingBatches = await findCampaignBatches(weddingId, campaignId);
   if (existingBatches.length) {
     const first = existingBatches[0]!;
+    if (first.purpose !== purpose) return stale;
+    if (purpose === 'UPDATE' && validEventIds?.length) {
+      const meta = await readWorkspaceMeta(account);
+      if (meta) {
+        const denied = await ensureUpdatePermission(account, validEventIds, meta.details.timeZone);
+        if (denied) return denied;
+      }
+    }
     const existingIds = existingBatches
       .flatMap((batch) => batch.recipients.map((r) => r.householdId.toString()))
       .sort();
@@ -339,7 +363,7 @@ export async function confirmInvitation(
   }
 
   const preview = await previewInvitations(account, {
-    purpose: 'INVITATION',
+    purpose,
     householdIds: uniqueHouseholds,
     ...(validEventIds && { eventIds: validEventIds }),
   });
@@ -364,6 +388,7 @@ export async function confirmInvitation(
     weddingId,
     campaignId,
     provider: sender.provider,
+    purpose,
     recipients: preview.data.recipients.map((r) => ({
       householdId: r.id,
       inviteVersion: r.inviteVersion,
@@ -413,6 +438,15 @@ export async function sendNext(
     return summary ? { ok: true, data: summary } : missing;
   }
 
+  const targetPurpose = target.purpose as MailPurpose;
+  if (targetPurpose === 'UPDATE' && target.eventIds?.length) {
+    const meta = await readWorkspaceMeta(account);
+    if (meta) {
+      const denied = await ensureUpdatePermission(account, target.eventIds, meta.details.timeZone);
+      if (denied) return denied;
+    }
+  }
+
   const sender = invitationSender(account);
   if (!sender || target.provider !== sender.provider) return unavailable;
 
@@ -432,6 +466,7 @@ export async function sendNext(
     return summary ? { ok: true, data: summary } : missing;
   }
 
+  const claimedPurpose = claimed.purpose as MailPurpose;
   let anyNeedsReview = false;
   for (let i = 0; i < claimed.recipients.length; i += 1) {
     const row = claimed.recipients[i]!;
@@ -446,20 +481,33 @@ export async function sendNext(
     }
 
     const preview = await previewInvitations(account, {
-      purpose: 'INVITATION',
+      purpose: claimedPurpose,
       householdIds: [householdId],
       ...(claimed.eventIds?.length && { eventIds: claimed.eventIds }),
     });
-    const recipient = preview.ok ? preview.data.recipients[0] : undefined;
-    if (!preview.ok || !recipient) {
+    if (!preview.ok && preview.status === 403) {
       await recordRecipientOutcome(weddingId, campaignId, seq, lease, i, {
         status: 'Skipped',
-        errorReason: 'Eligibility changed before send',
+        errorReason: 'Admin permission required for live update',
       });
       continue;
     }
-    // Preserve strict single-family stale-data check when only 1 recipient is in the campaign.
+    const recipient = preview.ok ? preview.data.recipients[0] : undefined;
+    if (!preview.ok || !recipient) {
+      const excludedReason = preview.ok ? preview.data.excluded[0]?.reason : undefined;
+      const errorReason =
+        claimedPurpose === 'REMINDER' && excludedReason === 'Already responded'
+          ? 'All invited functions answered'
+          : (excludedReason ?? 'Eligibility changed before send');
+      await recordRecipientOutcome(weddingId, campaignId, seq, lease, i, {
+        status: 'Skipped',
+        errorReason,
+      });
+      continue;
+    }
+    // Preserve strict single-family stale-data check for legacy single INVITATION sends.
     if (
+      claimedPurpose === 'INVITATION' &&
       claimed.sequence === 1 &&
       (claimed.batchCount ?? 1) === 1 &&
       claimed.recipients.length === 1 &&
@@ -482,10 +530,14 @@ export async function sendNext(
     }
 
     const isLegacySingle =
-      claimed.sequence === 1 && (claimed.batchCount ?? 1) === 1 && claimed.recipients.length === 1;
+      claimedPurpose === 'INVITATION' &&
+      claimed.sequence === 1 &&
+      (claimed.batchCount ?? 1) === 1 &&
+      claimed.recipients.length === 1;
+    const keyPrefix = claimedPurpose.toLowerCase();
     const sendKey = isLegacySingle
       ? `invitation/${weddingId}/${campaignId}/1`
-      : `invitation/${weddingId}/${campaignId}/${seq}/${i}`;
+      : `${keyPrefix}/${weddingId}/${campaignId}/${seq}/${i}`;
 
     const locked = await markRecipientSending(weddingId, campaignId, seq, lease, i, sendKey);
     if (!locked) {
@@ -577,9 +629,10 @@ export async function retryFailedCampaign(
     };
   }
 
+  const sourcePurpose = sourceBatches[0]!.purpose as MailPurpose;
   const eventIds = sourceBatches[0]!.eventIds?.length ? sourceBatches[0]!.eventIds : undefined;
   const preview = await previewInvitations(account, {
-    purpose: 'INVITATION',
+    purpose: sourcePurpose,
     householdIds: requested,
     ...(eventIds && { eventIds }),
   });
@@ -597,7 +650,7 @@ export async function retryFailedCampaign(
   if (!sender) return unavailable;
 
   const fingerprint = selectionFingerprint(
-    'INVITATION',
+    sourcePurpose,
     preview.data.recipients.map((r) => r.id),
     eventIds,
   );
@@ -605,6 +658,7 @@ export async function retryFailedCampaign(
     weddingId,
     campaignId,
     provider: sender.provider,
+    purpose: sourcePurpose,
     recipients: preview.data.recipients.map((r) => ({
       householdId: r.id,
       inviteVersion: r.inviteVersion,

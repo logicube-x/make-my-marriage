@@ -450,7 +450,7 @@ function AdminDayModeContent({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 border-b border-outline-variant bg-white px-4 py-3 shadow-sm sm:px-6">
           <div className="mx-auto flex max-w-[1088px] flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
               <Link
                 href="/onboarding"
                 className="inline-flex min-h-10 shrink-0 items-center text-label-lg text-primary-container hover:underline lg:hidden"
@@ -460,11 +460,11 @@ function AdminDayModeContent({
               <h1 className="truncate font-display text-headline-md text-primary">
                 Wedding Day Mode
               </h1>
-              <span className="hidden rounded-full bg-tertiary-fixed/70 px-2.5 py-0.5 text-label-sm font-semibold text-on-tertiary-fixed sm:inline-block">
+              <span className="inline-block rounded-full bg-tertiary-fixed/70 px-2.5 py-0.5 text-label-sm font-semibold text-on-tertiary-fixed">
                 ADMIN ONLY
               </span>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <span
                 role="status"
                 className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container/60 px-2.5 py-1 text-label-sm text-primary tabular-nums"
@@ -501,13 +501,11 @@ function AdminDayModeContent({
               <Link
                 href="/account"
                 aria-label="My account"
-                className="hidden size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary sm:grid"
+                className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
               >
                 {fullName.slice(0, 1).toUpperCase()}
               </Link>
-              <div className="hidden sm:block">
-                <LogoutButton compact />
-              </div>
+              <LogoutButton compact />
             </div>
           </div>
         </header>
@@ -635,12 +633,20 @@ function AdminDayModeContent({
             >
               <span className="font-medium">{updateBanner.message}</span>
               {updateBanner.affectedCount > 0 && (
-                <Link
-                  href={`/guests?eventId=${encodeURIComponent(updateBanner.eventId)}`}
-                  className="text-label-md font-semibold text-primary underline underline-offset-4"
-                >
-                  View affected families →
-                </Link>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link
+                    href={`/invitations?purpose=UPDATE&eventId=${encodeURIComponent(updateBanner.eventId)}`}
+                    className="text-label-md font-semibold text-primary underline underline-offset-4"
+                  >
+                    Email update →
+                  </Link>
+                  <Link
+                    href={`/guests?eventId=${encodeURIComponent(updateBanner.eventId)}`}
+                    className="text-label-md text-primary-container hover:underline"
+                  >
+                    View affected families →
+                  </Link>
+                </div>
               )}
             </div>
           )}

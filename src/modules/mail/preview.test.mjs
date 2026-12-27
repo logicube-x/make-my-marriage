@@ -72,3 +72,82 @@ test('individual email escapes guest content and keeps general wording anonymous
     invitationEmail(buildPreview(list, meta, ['a', 'b'], null).data, 'https://example.invalid'),
   );
 });
+
+test('reminder preview includes only unanswered functions from sent invitations', async () => {
+  const reminderList = {
+    events,
+    timeZone: 'Asia/Kolkata',
+    items: [
+      {
+        id: 'mansuri',
+        contactName: 'Mansuri',
+        cardStyle: 'NAMED',
+        email: 'mansuri@example.invalid',
+        replies: [
+          { eventId: '1', answer: 'NO' },
+          { eventId: '2', answer: 'YES' },
+        ],
+      },
+      {
+        id: 'shah',
+        contactName: 'Shah',
+        cardStyle: 'NAMED',
+        email: 'shah@example.invalid',
+        replies: [
+          { eventId: '1', answer: 'YES' },
+          { eventId: '2', answer: 'PENDING' },
+        ],
+      },
+      {
+        id: 'unsent',
+        contactName: 'Unsent',
+        cardStyle: 'GENERAL',
+        email: 'unsent@example.invalid',
+        replies: [{ eventId: '2', answer: 'PENDING' }],
+      },
+    ],
+  };
+  const sentEventMap = new Map([
+    ['mansuri', 'ALL'],
+    ['shah', 'ALL'],
+  ]);
+  const result = buildPreview(reminderList, meta, ['mansuri', 'shah', 'unsent'], null, {
+    purpose: 'REMINDER',
+    sentEventMap,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.purpose, 'REMINDER');
+  assert.equal(result.data.eligibleCount, 1);
+  assert.equal(result.data.recipients[0].id, 'shah');
+  assert.deepEqual(result.data.recipients[0].functions, [events[1]]);
+  assert.deepEqual(
+    result.data.excluded.map((row) => [row.id, row.reason]),
+    [
+      ['mansuri', 'Already responded'],
+      ['unsent', 'Invitation not sent yet'],
+    ],
+  );
+  const { invitationEmail } = await import('./email.ts');
+  const email = invitationEmail(result.data, 'https://example.invalid/invite#token=rem');
+  assert.match(email.html, /RSVP REMINDER/);
+  assert.match(email.html, /Awaiting your reply/);
+  assert.match(email.html, /Reception/);
+  assert.doesNotMatch(email.html, /Mehendi/);
+});
+
+test('schedule update preview requires eventIds and formats update copy', async () => {
+  const missing = buildPreview(list, meta, ['a'], null, { purpose: 'UPDATE' });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.status, 400);
+
+  const valid = buildPreview(list, meta, ['a', 'b'], ['1'], { purpose: 'UPDATE' });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.data.purpose, 'UPDATE');
+  assert.equal(valid.data.eligibleCount, 1);
+  assert.equal(valid.data.recipients[0].id, 'a');
+  const { invitationEmail } = await import('./email.ts');
+  const email = invitationEmail(valid.data, 'https://example.invalid/invite#token=upd');
+  assert.match(email.html, /SCHEDULE UPDATE/);
+  assert.match(email.html, /Updated celebrations/);
+  assert.match(email.subject, /Schedule update:/);
+});

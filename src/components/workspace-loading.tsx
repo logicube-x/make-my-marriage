@@ -26,14 +26,19 @@ export function WorkspaceLoading() {
             <div className="size-9 animate-pulse rounded-full bg-secondary-container/70" />
           </div>
         </header>
-        <main className="mx-auto flex w-full max-w-[1088px] flex-col gap-5 p-5 sm:p-8">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading workspace"
+          className="mx-auto flex w-full max-w-[1088px] flex-col gap-5 p-5 sm:p-8"
+        >
           <div className="h-28 w-full animate-pulse rounded-2xl bg-primary-container/15" />
           <div className="space-y-3">
             <div className="h-20 w-full animate-pulse rounded-2xl border border-outline-variant/60 bg-white" />
             <div className="h-20 w-full animate-pulse rounded-2xl border border-outline-variant/60 bg-white" />
             <div className="h-20 w-full animate-pulse rounded-2xl border border-outline-variant/60 bg-white" />
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

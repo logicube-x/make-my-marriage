@@ -21,11 +21,19 @@ function deadline(date: string, offset: number) {
 
 function additions(setup: Setup, existing: string[], keys: Set<string>) {
   const names = new Set(existing.map((name) => name.trim().toLowerCase()));
+  const selectedNames = new Set([
+    ...names,
+    ...(setup.selection?.functions ?? []).map((name) => name.trim().toLowerCase()),
+  ]);
   const functions =
     setup.selection?.functions.filter((name) => !names.has(name.toLowerCase())) ?? [];
   const tasks =
     setup.tradition && setup.selection?.checklist
-      ? weddingTemplates[setup.tradition].tasks.filter((task) => !keys.has(task.templateKey))
+      ? weddingTemplates[setup.tradition].tasks.filter((task) => {
+          if (keys.has(task.templateKey)) return false;
+          if (!('functions' in task) || !task.functions?.length) return true;
+          return task.functions.some((fn) => selectedNames.has(fn.toLowerCase()));
+        })
       : [];
   return { functions, tasks };
 }

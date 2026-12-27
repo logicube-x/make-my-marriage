@@ -1,6 +1,6 @@
 'use client';
 
-import type { CampaignSummary, Delivery } from '@/modules/mail/preview.types';
+import type { CampaignSummary, Delivery, MailPurpose } from '@/modules/mail/preview.types';
 import { InvitationsView } from '@/modules/households/components/invitations-view';
 import Link from 'next/link';
 import { AdminDayModeLink } from '@/components/admin-day-mode-link';
@@ -198,6 +198,8 @@ export function GuestsView({
   invitations = false,
   deliveries = {},
   initialCampaigns = [],
+  initialPurpose,
+  initialEventId,
   fullName,
   weddingName,
   weddingDateLabel,
@@ -210,6 +212,8 @@ export function GuestsView({
   invitations?: boolean;
   deliveries?: Record<string, Delivery>;
   initialCampaigns?: CampaignSummary[];
+  initialPurpose?: MailPurpose;
+  initialEventId?: string;
   fullName: string;
   weddingName: string;
   weddingDateLabel: string;
@@ -472,6 +476,8 @@ export function GuestsView({
             <InvitationsView
               initialDeliveries={deliveries}
               initialCampaigns={initialCampaigns}
+              {...(initialPurpose && { initialPurpose })}
+              {...(initialEventId && { initialEventId })}
               timeZone={initialData.timeZone}
               onSent={(id) =>
                 setItems((old) =>

@@ -1,5 +1,6 @@
 import 'server-only';
 import mongoose, { Schema, model, type Model, type InferSchemaType } from 'mongoose';
+import { mailPurposes } from '@/modules/mail/preview.types';
 
 const recipientSchema = new Schema(
   {
@@ -30,7 +31,7 @@ const batchSchema = new Schema(
     campaignId: { type: Schema.Types.ObjectId, required: true },
     sequence: { type: Number, required: true, default: 1, min: 1 },
     batchCount: { type: Number, default: 1, min: 1 },
-    purpose: { type: String, enum: ['INVITATION'], default: 'INVITATION' },
+    purpose: { type: String, enum: mailPurposes, default: 'INVITATION', required: true },
     eventIds: { type: [String], default: undefined },
     selectionDigest: String,
     retryOfCampaignId: Schema.Types.ObjectId,

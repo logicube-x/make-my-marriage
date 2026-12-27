@@ -1,36 +1,73 @@
 import 'server-only';
 import { Types } from 'mongoose';
 import { MailBatch } from '@/modules/mail/mail-batch.model';
-import type { DeliveryStatus } from '@/modules/mail/preview.types';
+import type { DeliveryStatus, MailPurpose } from '@/modules/mail/preview.types';
 import { connectMongoDB } from '@/server/mongodb';
 
 export const MAX_BATCH_SIZE = 50;
 
 export async function findBatch(weddingId: string, campaignId: string, sequence = 1) {
   await connectMongoDB();
-  return MailBatch.findOne({ weddingId, campaignId, sequence, purpose: 'INVITATION' });
+  return MailBatch.findOne({ weddingId, campaignId, sequence });
 }
 
 export async function findCampaignBatches(weddingId: string, campaignId: string) {
   await connectMongoDB();
-  return MailBatch.find({ weddingId, campaignId, purpose: 'INVITATION' }).sort({ sequence: 1 });
+  return MailBatch.find({ weddingId, campaignId }).sort({ sequence: 1 });
 }
 
-export async function weddingBatches(weddingId: string) {
+export async function weddingBatches(weddingId: string, purpose?: MailPurpose) {
   await connectMongoDB();
-  return MailBatch.find({ weddingId, purpose: 'INVITATION' }).sort({ createdAt: -1, sequence: 1 });
+  return MailBatch.find({ weddingId, ...(purpose && { purpose }) }).sort({
+    createdAt: -1,
+    sequence: 1,
+  });
+}
+
+export async function getSentInvitationEventsByHousehold(
+  weddingId: string,
+): Promise<Map<string, Set<string> | 'ALL'>> {
+  await connectMongoDB();
+  const docs = await MailBatch.find({
+    weddingId,
+    purpose: 'INVITATION',
+    'recipients.status': 'Sent',
+  })
+    .select('eventIds recipients.householdId recipients.status')
+    .lean();
+
+  const sentMap = new Map<string, Set<string> | 'ALL'>();
+  for (const doc of docs) {
+    const batchEvents = doc.eventIds?.length ? doc.eventIds : null;
+    for (const row of doc.recipients) {
+      if (row.status !== 'Sent') continue;
+      const householdId = row.householdId.toString();
+      if (!batchEvents) {
+        sentMap.set(householdId, 'ALL');
+        continue;
+      }
+      const existing = sentMap.get(householdId);
+      if (existing === 'ALL') continue;
+      const set = existing ?? new Set<string>();
+      for (const eventId of batchEvents) set.add(eventId);
+      sentMap.set(householdId, set);
+    }
+  }
+  return sentMap;
 }
 
 export async function queueCampaignBatches(params: {
   weddingId: string;
   campaignId: string;
   provider: 'resend' | 'gmail';
+  purpose?: MailPurpose;
   recipients: { householdId: string; inviteVersion: number }[];
   selectionDigest: string;
   eventIds?: string[];
   retryOfCampaignId?: string;
 }) {
   const db = await connectMongoDB();
+  const purpose = params.purpose ?? 'INVITATION';
   const chunks: { householdId: string; inviteVersion: number }[][] = [];
   for (let i = 0; i < params.recipients.length; i += MAX_BATCH_SIZE) {
     chunks.push(params.recipients.slice(i, i + MAX_BATCH_SIZE));
@@ -48,6 +85,7 @@ export async function queueCampaignBatches(params: {
           sequence,
           batchCount,
           provider: params.provider,
+          purpose,
           weddingId: new Types.ObjectId(params.weddingId),
           ...(sequence === 1 && { selectionDigest: params.selectionDigest }),
           ...(params.retryOfCampaignId && {
@@ -80,7 +118,7 @@ export async function claimBatch(
   // Cap lease at 5 minutes so interrupted batches become reviewable promptly.
   const leaseMs = Math.min(5 * 60_000, Math.max(60_000, recipientCount * 15_000));
   return MailBatch.findOneAndUpdate(
-    { weddingId, campaignId, sequence, purpose: 'INVITATION', state: 'PENDING' },
+    { weddingId, campaignId, sequence, state: 'PENDING' },
     {
       $set: {
         state: 'PROCESSING',
@@ -190,7 +228,6 @@ export async function hasUnresolvedSendForAny(
     await MailBatch.exists({
       weddingId,
       campaignId: { $ne: new Types.ObjectId(excludeCampaignId) },
-      purpose: 'INVITATION',
       'recipients.householdId': { $in: householdIds.map((id) => new Types.ObjectId(id)) },
       'recipients.status': { $in: ['Sending', 'Needs review'] as DeliveryStatus[] },
       state: { $in: ['PROCESSING', 'REVIEW'] },

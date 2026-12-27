@@ -3,14 +3,45 @@ import { digest } from '@/server/security/credentials';
 import { eligibility } from '@/modules/households/invitation';
 import type { HouseholdListData } from '@/modules/households/household.types';
 import type { TeamFailure } from '@/server/auth/team-route';
-import type { InvitationPreview } from '@/modules/mail/preview.types';
+import type { InvitationPreview, MailPurpose } from '@/modules/mail/preview.types';
+
+const PURPOSE_COPY: Record<MailPurpose, { subject: (name: string) => string; message: string }> = {
+  INVITATION: {
+    subject: (name) => 'You’re invited to celebrate ' + name,
+    message:
+      'With immense joy, we invite you to join us for our wedding celebrations. Your presence would make the occasion even more special.',
+  },
+  REMINDER: {
+    subject: (name) => 'Reminder: Please RSVP for ' + name,
+    message:
+      'We would love to celebrate with you. Please share your reply for the celebrations listed below so we can plan thoughtfully.',
+  },
+  UPDATE: {
+    subject: (name) => 'Schedule update: ' + name,
+    message:
+      'We have updated the details for the celebrations listed below. Your existing RSVP remains saved and you can review it anytime using your private link.',
+  },
+};
 
 export function buildPreview(
   list: HouseholdListData,
   meta: { weddingName: string; details: { date: string } } | null,
   requested: string[],
   eventIds: string[] | null,
+  options?: {
+    purpose?: MailPurpose;
+    sentEventMap?: Map<string, Set<string> | 'ALL'>;
+  },
 ): TeamFailure | { ok: true; data: InvitationPreview } {
+  const purpose: MailPurpose = options?.purpose ?? 'INVITATION';
+  if (purpose === 'UPDATE' && (!eventIds || !eventIds.length)) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'INVALID_INPUT',
+      message: 'Select at least one affected wedding function for a schedule update.',
+    };
+  }
   const events = new Map(list.events.map((event) => [event.id, event]));
   if (!meta || eventIds?.some((id) => !events.has(id)))
     return {
@@ -28,15 +59,46 @@ export function buildPreview(
       excluded.push({ id, name: 'Unavailable family', reason: 'No longer available' });
       continue;
     }
-    const functions = item.replies.flatMap(({ eventId }) => {
-      const event = events.get(eventId);
-      return event && (!eventIds || eventIds.includes(eventId)) ? [event] : [];
-    });
-    const reason = eligibility(item) || (!functions.length ? 'No assigned functions' : null);
-    if (reason || !item.email) {
-      excluded.push({ id, name: item.contactName, reason: reason || 'Missing email' });
+    const baseIssue = eligibility(item);
+    if (baseIssue || !item.email) {
+      excluded.push({ id, name: item.contactName, reason: baseIssue || 'Missing email' });
       continue;
     }
+
+    const assigned = item.replies.flatMap((reply) => {
+      const event = events.get(reply.eventId);
+      return event && (!eventIds || eventIds.includes(reply.eventId)) ? [{ reply, event }] : [];
+    });
+
+    if (!assigned.length) {
+      excluded.push({ id, name: item.contactName, reason: 'No assigned functions' });
+      continue;
+    }
+
+    let functions = assigned.map((entry) => entry.event);
+    if (purpose === 'REMINDER') {
+      const sent = options?.sentEventMap?.get(id);
+      if (!sent) {
+        excluded.push({ id, name: item.contactName, reason: 'Invitation not sent yet' });
+        continue;
+      }
+      const sentAssigned = assigned.filter(
+        ({ reply }) => sent === 'ALL' || sent.has(reply.eventId),
+      );
+      if (!sentAssigned.length) {
+        excluded.push({ id, name: item.contactName, reason: 'Invitation not sent yet' });
+        continue;
+      }
+      const unanswered = sentAssigned
+        .filter(({ reply }) => reply.answer === 'PENDING')
+        .map(({ event }) => event);
+      if (!unanswered.length) {
+        excluded.push({ id, name: item.contactName, reason: 'Already responded' });
+        continue;
+      }
+      functions = unanswered;
+    }
+
     recipients.push({
       id,
       inviteVersion: item.inviteVersion,
@@ -48,6 +110,7 @@ export function buildPreview(
     });
   }
   const weddingName = meta.weddingName === 'Your wedding' ? 'Our wedding' : meta.weddingName;
+  const copy = PURPOSE_COPY[purpose];
   const content = {
     eligibleCount: recipients.length,
     recipients,
@@ -55,11 +118,10 @@ export function buildPreview(
     weddingName,
     weddingDate: meta.details.date || '',
     timeZone: list.timeZone,
-    subject: 'You’re invited to celebrate ' + weddingName,
-    message:
-      'With immense joy, we invite you to join us for our wedding celebrations. Your presence would make the occasion even more special.',
+    subject: copy.subject(weddingName),
+    message: copy.message,
   };
-  // The same reviewed invitation in two tabs (or different selection order) identifies the same send.
+  // The same reviewed campaign in two tabs (or different selection order) identifies the same send.
   const orderedRecipients =
     recipients.length > 1 ? [...recipients].sort((a, b) => a.id.localeCompare(b.id)) : recipients;
   const orderedExcluded =
@@ -70,10 +132,20 @@ export function buildPreview(
     recipients: orderedRecipients,
     excluded: orderedExcluded,
   };
+  const hashInput =
+    purpose === 'INVITATION'
+      ? [stableContent, orderedEventIds]
+      : [purpose, stableContent, orderedEventIds];
   const campaignId = digest(
-    JSON.stringify([stableContent, orderedEventIds], (key, value) =>
-      key === 'rev' ? undefined : value,
-    ),
+    JSON.stringify(hashInput, (key, value) => (key === 'rev' ? undefined : value)),
   ).slice(0, 24);
-  return { ok: true, data: { campaignId, ...content } };
+  return {
+    ok: true,
+    data: {
+      campaignId,
+      purpose,
+      ...(orderedEventIds && { eventIds: orderedEventIds }),
+      ...content,
+    },
+  };
 }

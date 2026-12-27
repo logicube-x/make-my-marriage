@@ -36,12 +36,28 @@ export const weddingTemplates = {
     ],
     tasks: [
       { templateKey: 'venue', title: 'Book the wedding venue' },
-      { templateKey: 'haldi-supplies', title: 'Arrange Haldi and Mehendi supplies' },
-      { templateKey: 'mehendi-artist', title: 'Confirm the Mehendi artist' },
-      { templateKey: 'sangeet', title: 'Coordinate Sangeet performances' },
-      { templateKey: 'officiant', title: 'Confirm the wedding officiant' },
-      { templateKey: 'baraat', title: 'Arrange Baraat transportation' },
-      { templateKey: 'reception-catering', title: 'Finalise reception catering' },
+      {
+        templateKey: 'haldi-supplies',
+        title: 'Arrange Haldi and Mehendi supplies',
+        functions: ['Haldi'],
+      },
+      {
+        templateKey: 'mehendi-artist',
+        title: 'Confirm the Mehendi artist',
+        functions: ['Mehendi'],
+      },
+      { templateKey: 'sangeet', title: 'Coordinate Sangeet performances', functions: ['Sangeet'] },
+      {
+        templateKey: 'officiant',
+        title: 'Confirm the wedding officiant',
+        functions: ['Wedding Ceremony'],
+      },
+      { templateKey: 'baraat', title: 'Arrange Baraat transportation', functions: ['Baraat'] },
+      {
+        templateKey: 'reception-catering',
+        title: 'Finalise reception catering',
+        functions: ['Reception'],
+      },
     ],
   },
   Muslim: {
@@ -73,10 +89,26 @@ export const weddingTemplates = {
       },
     ],
     tasks: [
-      { templateKey: 'mangni', title: 'Finalise guest list & family invitations for Mangni' },
-      { templateKey: 'mehendi-decor', title: 'Book henna artists & floral decor for Mehendi' },
-      { templateKey: 'nikah', title: 'Confirm Nikah officiant (Qazi) & ceremony timings' },
-      { templateKey: 'walima', title: 'Coordinate catering menu & seating for Walima' },
+      {
+        templateKey: 'mangni',
+        title: 'Finalise guest list & family invitations for Mangni',
+        functions: ['Mangni'],
+      },
+      {
+        templateKey: 'mehendi-decor',
+        title: 'Book henna artists & floral decor for Mehendi',
+        functions: ['Mehendi'],
+      },
+      {
+        templateKey: 'nikah',
+        title: 'Confirm Nikah officiant (Qazi) & ceremony timings',
+        functions: ['Nikah'],
+      },
+      {
+        templateKey: 'walima',
+        title: 'Coordinate catering menu & seating for Walima',
+        functions: ['Walima'],
+      },
     ],
   },
   Christian: {
@@ -108,13 +140,33 @@ export const weddingTemplates = {
       },
     ],
     tasks: [
-      { templateKey: 'church', title: 'Confirm the ceremony venue and officiant' },
+      {
+        templateKey: 'church',
+        title: 'Confirm the ceremony venue and officiant',
+        functions: ['Wedding Ceremony'],
+      },
       { templateKey: 'invitations', title: 'Arrange wedding invitations' },
-      { templateKey: 'shower', title: 'Organise the bridal shower' },
-      { templateKey: 'rehearsal', title: 'Schedule the wedding rehearsal' },
-      { templateKey: 'rings', title: 'Arrange wedding rings and floral decorations' },
+      {
+        templateKey: 'shower',
+        title: 'Organise the bridal shower',
+        functions: ['Bridal Shower'],
+      },
+      {
+        templateKey: 'rehearsal',
+        title: 'Schedule the wedding rehearsal',
+        functions: ['Wedding Rehearsal'],
+      },
+      {
+        templateKey: 'rings',
+        title: 'Arrange wedding rings and floral decorations',
+        functions: ['Wedding Ceremony'],
+      },
       { templateKey: 'photography', title: 'Confirm photography and videography' },
-      { templateKey: 'reception-catering', title: 'Finalise reception catering' },
+      {
+        templateKey: 'reception-catering',
+        title: 'Finalise reception catering',
+        functions: ['Reception'],
+      },
     ],
   },
   Sikh: {
@@ -146,13 +198,33 @@ export const weddingTemplates = {
       },
     ],
     tasks: [
-      { templateKey: 'gurdwara', title: 'Confirm Gurdwara availability' },
-      { templateKey: 'anand-karaj', title: 'Coordinate Anand Karaj arrangements' },
-      { templateKey: 'roka-maiyan', title: 'Organise Roka and Maiyan preparations' },
-      { templateKey: 'mehendi-artist', title: 'Book the Mehendi artist' },
-      { templateKey: 'langar', title: 'Coordinate Langar arrangements' },
+      {
+        templateKey: 'gurdwara',
+        title: 'Confirm Gurdwara availability',
+        functions: ['Anand Karaj'],
+      },
+      {
+        templateKey: 'anand-karaj',
+        title: 'Coordinate Anand Karaj arrangements',
+        functions: ['Anand Karaj'],
+      },
+      {
+        templateKey: 'roka-maiyan',
+        title: 'Organise Roka and Maiyan preparations',
+        functions: ['Roka', 'Maiyan'],
+      },
+      { templateKey: 'mehendi-artist', title: 'Book the Mehendi artist', functions: ['Mehendi'] },
+      {
+        templateKey: 'langar',
+        title: 'Coordinate Langar arrangements',
+        functions: ['Anand Karaj'],
+      },
       { templateKey: 'outfits', title: 'Arrange wedding outfits and transportation' },
-      { templateKey: 'reception-venue', title: 'Finalise reception venue and catering' },
+      {
+        templateKey: 'reception-venue',
+        title: 'Finalise reception venue and catering',
+        functions: ['Reception'],
+      },
     ],
   },
   Jain: {
@@ -184,23 +256,43 @@ export const weddingTemplates = {
       },
     ],
     tasks: [
-      { templateKey: 'ceremony', title: 'Confirm wedding ceremony arrangements' },
-      { templateKey: 'lagna-lekhan', title: 'Coordinate Lagna Lekhan preparations' },
-      { templateKey: 'mehendi-artist', title: 'Book the Mehendi artist' },
-      { templateKey: 'sangeet', title: 'Organise Sangeet performances' },
-      { templateKey: 'vidhi', title: 'Confirm wedding ritual requirements' },
+      {
+        templateKey: 'ceremony',
+        title: 'Confirm wedding ceremony arrangements',
+        functions: ['Wedding Vidhi'],
+      },
+      {
+        templateKey: 'lagna-lekhan',
+        title: 'Coordinate Lagna Lekhan preparations',
+        functions: ['Lagna Lekhan'],
+      },
+      { templateKey: 'mehendi-artist', title: 'Book the Mehendi artist', functions: ['Mehendi'] },
+      { templateKey: 'sangeet', title: 'Organise Sangeet performances', functions: ['Sangeet'] },
+      {
+        templateKey: 'vidhi',
+        title: 'Confirm wedding ritual requirements',
+        functions: ['Wedding Vidhi'],
+      },
       {
         templateKey: 'jain-catering',
         title: 'Arrange Jain catering according to family preferences',
       },
-      { templateKey: 'reception-venue', title: 'Finalise reception arrangements' },
+      {
+        templateKey: 'reception-venue',
+        title: 'Finalise reception arrangements',
+        functions: ['Reception'],
+      },
     ],
   },
 } as const satisfies Record<
   Tradition,
   {
     functions: readonly { name: string; icon: string; description: string }[];
-    tasks: readonly { templateKey: string; title: string }[];
+    tasks: readonly {
+      templateKey: string;
+      title: string;
+      functions?: readonly string[];
+    }[];
   }
 >;
 

@@ -1,23 +1,99 @@
 import { useEffect, useRef, useState } from 'react';
 import { teamCsrfToken } from '@/modules/events/components/event-drawer';
-import type { CampaignSummary, Delivery, InvitationPreview } from '@/modules/mail/preview.types';
+import type {
+  CampaignSummary,
+  Delivery,
+  InvitationPreview,
+  MailPurpose,
+} from '@/modules/mail/preview.types';
 import { dateLabel, when } from '@/modules/mail/format';
 
 const panel = 'min-w-0 rounded-xl border border-outline-variant bg-white shadow-sm';
 const label = 'text-label-md text-on-surface-variant';
 const action =
   'min-h-11 cursor-pointer rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low disabled:opacity-50';
-async function getPreview(ids: string[], signal?: AbortSignal): Promise<InvitationPreview> {
+
+const REVIEW_COPY: Record<
+  MailPurpose,
+  {
+    title: string;
+    detailsHeading: string;
+    functionsHeading: string;
+    messageHeading: string;
+    eyebrow: string;
+    emailHeading: string;
+    emailCta: string;
+    singleHint: string;
+    linkNote: string;
+  }
+> = {
+  INVITATION: {
+    title: 'Review your invitation',
+    detailsHeading: 'Invitation details',
+    functionsHeading: 'Selected wedding functions',
+    messageHeading: 'Invitation message',
+    eyebrow: 'Wedding invitation',
+    emailHeading: 'Your invited celebrations',
+    emailCta: 'View invitation & RSVP',
+    singleHint: 'Check the address and invitation before sending one real email.',
+    linkNote:
+      'Each family will receive a unique private invitation link. Anyone with the link can reply on their behalf.',
+  },
+  REMINDER: {
+    title: 'Review your RSVP reminder',
+    detailsHeading: 'Reminder details',
+    functionsHeading: 'Unanswered functions',
+    messageHeading: 'Reminder message',
+    eyebrow: 'RSVP reminder',
+    emailHeading: 'Awaiting your reply',
+    emailCta: 'Submit your RSVP',
+    singleHint: 'Only unanswered functions from a sent invitation are included.',
+    linkNote:
+      'Each family receives a private link to reply for unanswered celebrations. Answered functions are excluded automatically right before dispatch.',
+  },
+  UPDATE: {
+    title: 'Review schedule update',
+    detailsHeading: 'Update details',
+    functionsHeading: 'Affected functions',
+    messageHeading: 'Update message',
+    eyebrow: 'Schedule update',
+    emailHeading: 'Updated celebrations',
+    emailCta: 'View updated details',
+    singleHint: 'Confirm the updated details before sending to this family.',
+    linkNote:
+      'Existing RSVPs stay saved. Families can review the updated schedule anytime with their private link.',
+  },
+};
+
+async function getPreview(
+  purpose: MailPurpose,
+  ids: string[],
+  eventIds?: string[],
+  signal?: AbortSignal,
+): Promise<InvitationPreview> {
   const csrf = await teamCsrfToken();
+  const payload = {
+    purpose,
+    householdIds: ids,
+    ...(eventIds?.length && { eventIds }),
+  };
   const response = await fetch('/api/v1/invitations/preview', {
     method: 'POST',
     signal: signal ?? null,
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-    body: JSON.stringify({ purpose: 'INVITATION', householdIds: ids }),
+    body: JSON.stringify(payload),
   });
-  if (!response.ok) throw new Error('Could not review invitations');
-  return (await response.json()).data;
+  const json = (await response.json().catch(() => ({}))) as {
+    data?: InvitationPreview;
+    error?: { message?: string };
+  };
+  if (!response.ok || !json.data) {
+    throw new PreviewError(json.error?.message || 'Could not review this email selection.');
+  }
+  return json.data;
 }
+
+class PreviewError extends Error {}
 
 async function postMail(path: string, body: object, csrf: string): Promise<CampaignSummary> {
   const response = await fetch('/api/v1/' + path, {
@@ -48,18 +124,24 @@ function deliveryMessage(status: Delivery['status'], provider: Delivery['provide
 }
 
 export function InvitationReview({
+  purpose = 'INVITATION',
+  eventIds,
   ids,
   onBack,
   previous,
   onResult,
   onCampaign,
 }: {
+  purpose?: MailPurpose;
+  eventIds?: string[];
   ids: string[];
   onBack: () => void;
   previous: Delivery | undefined;
   onResult: (id: string, result: Delivery) => void;
   onCampaign?: (summary: CampaignSummary) => void;
 }) {
+  const copy = REVIEW_COPY[purpose];
+  const eventKey = eventIds?.length ? [...eventIds].sort().join(',') : '';
   const single = ids.length === 1;
   const [data, setData] = useState<InvitationPreview>();
   const [recipient, setRecipient] = useState('');
@@ -73,18 +155,24 @@ export function InvitationReview({
     const controller = new AbortController();
     title.current?.focus();
     window.scrollTo({ top: 0 });
-    getPreview(ids, controller.signal)
+    const parsedEventIds = eventKey ? eventKey.split(',') : undefined;
+    getPreview(purpose, ids, parsedEventIds, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setData(result);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!controller.signal.aborted)
-          setError('Could not load the preview. Your selection is still here.');
+          setError(
+            err instanceof PreviewError
+              ? err.message
+              : 'Could not load the preview. Your selection is still here.',
+          );
       });
     return () => controller.abort();
-  }, [ids, attempt]);
+  }, [purpose, eventKey, ids, attempt]);
 
   const outcome =
+    purpose === 'INVITATION' &&
     single &&
     previous &&
     (previous.campaignId === data?.campaignId ||
@@ -101,7 +189,12 @@ export function InvitationReview({
       const csrf = await teamCsrfToken();
       let result = await postMail(
         'invitations/send',
-        { purpose: 'INVITATION', campaignId: data.campaignId, householdIds: ids },
+        {
+          purpose,
+          campaignId: data.campaignId,
+          householdIds: ids,
+          ...(eventIds?.length && { eventIds }),
+        },
         csrf,
       );
       setCampaignResult(result);
@@ -113,7 +206,7 @@ export function InvitationReview({
           setCampaignResult(result);
           onCampaign?.(result);
         }
-        if (result.status) {
+        if (purpose === 'INVITATION' && result.status) {
           onResult(ids[0]!, {
             campaignId: result.campaignId,
             provider: result.provider,
@@ -154,12 +247,12 @@ export function InvitationReview({
             Step 2 of 2
           </span>
           <h2 ref={title} tabIndex={-1} className="mt-3 font-display text-headline-lg outline-none">
-            Review your invitation
+            {copy.title}
           </h2>
         </div>
         <p className="text-body-md text-on-surface-variant">
           {single
-            ? 'Check the address and invitation before sending one real email.'
+            ? copy.singleHint
             : 'Confirmed selections send in resumable batches of up to 50 individual emails.'}
         </p>
       </div>
@@ -190,7 +283,7 @@ export function InvitationReview({
           {family && (
             <section className={panel + ' space-y-5 p-4 sm:p-6 xl:col-span-5'}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-4">
-                <h3 className="text-title-md">Invitation details</h3>
+                <h3 className="text-title-md">{copy.detailsHeading}</h3>
                 <button
                   disabled={checking}
                   onClick={onBack}
@@ -201,17 +294,27 @@ export function InvitationReview({
               </div>
               <label className="block text-label-lg">
                 Recipient preview
-                <select
-                  className="mt-2 block min-h-11 w-full truncate rounded-xl border border-outline-variant bg-surface px-3 text-body-md"
-                  value={family.id}
-                  onChange={(e) => setRecipient(e.target.value)}
-                >
-                  {data.recipients.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name} — {person.email}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative mt-2">
+                  <select
+                    className="block min-h-11 w-full cursor-pointer appearance-none truncate rounded-xl border border-outline-variant bg-surface bg-none py-2.5 pr-10 pl-3 text-body-md leading-6"
+                    style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none' }}
+                    value={family.id}
+                    onChange={(e) => setRecipient(e.target.value)}
+                  >
+                    {data.recipients.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name} — {person.email}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 fill-none stroke-on-surface-variant stroke-2"
+                  >
+                    <path d="m5 8 5 5 5-5" />
+                  </svg>
+                </div>
               </label>
               <dl className="space-y-4">
                 {[
@@ -227,19 +330,19 @@ export function InvitationReview({
                 ))}
               </dl>
               <div className="hidden border-t border-outline-variant pt-4 sm:block">
-                <h4 className="text-label-lg">Selected wedding functions</h4>
+                <h4 className="text-label-lg">{copy.functionsHeading}</h4>
                 {family.functions.map((event) => (
                   <div key={event.id} className="mt-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-label-lg">{event.name}</p>
                       <p className="text-body-sm">{when(event)}</p>
                     </div>
-                    <span className="rounded-full bg-secondary-container px-2 py-1 text-label-sm">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-secondary-container px-2 py-1 text-label-sm">
                       Included
                     </span>
                   </div>
                 ))}
-                <h4 className="mt-6 text-label-lg">Invitation message</h4>
+                <h4 className="mt-6 text-label-lg">{copy.messageHeading}</h4>
                 <p className="mt-2 text-body-md text-on-surface-variant">{data.message}</p>
               </div>
             </section>
@@ -270,7 +373,7 @@ export function InvitationReview({
                       <path d="M0 15H42M88 15H130M65 24Q53 24 53 10Q65 10 65 24Q77 24 77 10Q65 10 65 24M59 11Q60 5 65 2Q70 5 71 11" />
                     </svg>
                     <p className="text-label-sm tracking-widest text-secondary uppercase">
-                      Wedding invitation
+                      {copy.eyebrow}
                     </p>
                     <h3 className="my-2 font-display text-headline-lg text-primary">
                       {data.weddingName}
@@ -281,7 +384,7 @@ export function InvitationReview({
                       {data.message}
                     </p>
                     <h4 className="mt-6 border-t border-outline-variant pt-5 text-label-lg text-primary">
-                      Your invited celebrations
+                      {copy.emailHeading}
                     </h4>
                     {family.functions.map((event) => (
                       <div key={event.id} className="mt-4">
@@ -293,7 +396,7 @@ export function InvitationReview({
                       <p className="mt-3 text-body-sm">Times in {data.timeZone}</p>
                     )}
                     <span className="mt-6 inline-block rounded-xl bg-primary-container px-5 py-3 text-label-lg text-white">
-                      View invitation &amp; RSVP
+                      {copy.emailCta}
                     </span>
                   </article>
                 </div>
@@ -323,8 +426,7 @@ export function InvitationReview({
                 </details>
               )}
               <p className="rounded-xl bg-primary-fixed/30 p-3 text-body-sm text-primary">
-                Each family will receive a unique private invitation link. Anyone with the link can
-                reply on their behalf.
+                {copy.linkNote}
               </p>
               {error && (
                 <p role="alert" className="text-error">
@@ -352,6 +454,19 @@ export function InvitationReview({
               {outcome && (
                 <p role="status" className="text-label-lg">
                   {deliveryMessage(outcome, previous?.provider)}
+                </p>
+              )}
+              {purpose !== 'INVITATION' && single && campaignResult?.status && (
+                <p role="status" className="text-label-lg text-primary">
+                  {campaignResult.status === 'Sent'
+                    ? `${campaignResult.provider === 'gmail' ? 'Gmail' : 'Resend'} accepted this ${purpose === 'REMINDER' ? 'reminder' : 'schedule update'}. Inbox delivery is unconfirmed.`
+                    : campaignResult.status === 'Skipped'
+                      ? 'This family was skipped before sending because their eligibility or replies changed.'
+                      : campaignResult.status === 'Failed'
+                        ? 'The email could not be sent. Check the recipient and sender settings.'
+                        : campaignResult.status === 'Needs review'
+                          ? 'The outcome is uncertain. Check your email provider before sending again.'
+                          : 'This email is queued.'}
                 </p>
               )}
               {!single && campaignResult && (
@@ -397,7 +512,7 @@ export function InvitationReview({
                       locked ||
                       !data.eligibleCount ||
                       data.provider === null ||
-                      Boolean(!single && campaignResult && campaignResult.nextSequence === null)
+                      Boolean(campaignResult && campaignResult.nextSequence === null)
                     }
                     onClick={confirm}
                   >
@@ -408,9 +523,11 @@ export function InvitationReview({
                       : single
                         ? locked
                           ? outcome
-                          : outcome === 'Pending'
-                            ? 'Resume send'
-                            : 'Confirm & send'
+                          : campaignResult?.status
+                            ? campaignResult.status
+                            : outcome === 'Pending'
+                              ? 'Resume send'
+                              : 'Confirm & send'
                         : campaignResult
                           ? campaignResult.nextSequence !== null
                             ? 'Resume send'

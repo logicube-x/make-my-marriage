@@ -2,18 +2,19 @@
 
 ## Current status
 
-**Active work · Step 5.5.3 · Single-family invitation delivery · 2026-12-27**
+**Active work · Step 5.5.4 · Reminders & Event-Update Emails (I5) · 2026-12-27**
 
-The next task is to **connect the Gmail sender and verify one live invitation**. The local
-OAuth client settings are present, but the sender and refresh token are absent from
-`.env.local`. Gmail sending is not active. Resend remains the default.
+Bulk campaigns (`E1–E3`) and reminders/schedule updates (`I5`) are verified locally with
+simulated provider responses. Live `INVITATION` sending via Resend is verified; live Gmail
+OAuth sending remains inactive until credentials are rotated and connected.
 
 | Area | Verified so far | Still to verify |
 | --- | --- | --- |
-| Invitations (5.5.1–5.5.2) | At `/invitations`, filter household replies by function, check eligibility and preview general or personalised cards. | Multiple families can be previewed together. Sending is limited to one family at a time. |
-| Resend (5.5.3) | A personalised invitation reached a Gmail inbox through the Resend test sender. MongoDB recorded five attending replies for one household. | Check those totals visually in the organiser dashboard. |
-| Gmail API (5.5.3) | Local OAuth callback and sending logic passed tests with simulated Google responses. | Complete live consent, confirm token refresh and send one approved test email. Verify inbox receipt separately from provider acceptance. |
-| Guest access | Private RSVP links worked on the development laptop. | The phone test failed with a localhost link. Test a fresh link from a public HTTPS origin on another device. |
+| Invitations (5.5.1–5.5.2) | At `/invitations`, filter household replies by function, check eligibility and preview general or personalised cards. | Multiple families can be previewed together. |
+| Resend (5.5.3, E1–E3) | Bulk campaigns chunk into batches of 50 with retries and campaign progress. Live 2-family Resend test delivered the primary Gmail invitation and marked the `+` alias `Failed` with retry ready. | Run a live reminder or schedule update test when ready. |
+| Reminders & updates (I5) | `REMINDER` emails include only unanswered functions from sent invitations and recheck live replies before dispatch. `UPDATE` emails require affected functions, preserve RSVPs, and enforce `ADMIN`-only live-day sends. | Test in browser against controlled test families. |
+| Gmail API (5.5.3) | Local OAuth callback and sending logic passed tests with simulated Google responses. | Complete live consent, confirm token refresh and send one approved test email. |
+| Guest access | Private RSVP links worked on the development laptop. | Test a fresh link from a public HTTPS origin on another device. |
 
 ### Next steps for the current milestone
 
@@ -69,6 +70,36 @@ This order is a planning suggestion. Confirm scope before starting a new phase.
    mobile layouts and accessibility. Resolve the existing lint errors and run PRD release checks.
 
 ## Milestone log
+
+### Reminders & Event-Update Emails (I5)
+
+**Complete · Verified locally against MongoDB Atlas (mocked provider) · 2026-12-27**
+
+Extended `mailBatches`, `preview.ts`, `preview.service.ts`, `email.ts` and `mail.service.ts`
+to support `REMINDER` and `UPDATE` campaigns alongside `INVITATION`:
+
+- **`REMINDER`:** Includes only unanswered (`PENDING`) functions from a previously `Sent`
+  `INVITATION`. Excludes unsent/failed families (`Invitation not sent yet`) and fully
+  answered families (`Already responded`). Rechecks live replies immediately before dispatch
+  in `sendNext` so newly answered functions are dropped and fully answered households are
+  marked `Skipped` (`All invited functions answered`).
+- **`UPDATE`:** Requires one or more affected wedding functions (`eventIds`), shows current
+  saved dates/times/venues, preserves existing RSVPs, and enforces **`ADMIN`-only** access
+  (`403 ADMIN_ONLY`) when any selected function is on its local day or `IN_PROGRESS` —
+  rechecked across preview, confirmation, dispatch and retry.
+- **History isolation:** `invitationHistory` tracks only `INVITATION` batches so sending a
+  reminder or schedule update never overwrites a family's invitation status column.
+- **UI:** Added **Invitation / Reminder / Schedule update** campaign mode switcher and
+  header quick actions in `InvitationsView`, affected-function checklist for `UPDATE`,
+  purpose-aware copy/previews in `InvitationReview` (surfacing exact `403`/`400`/`409`
+  errors), purpose badges in `CampaignPanel`, and an **Email update →** shortcut inside the
+  Wedding Day Mode confirmation banner (`/day` → `/invitations?purpose=UPDATE&eventId=...`).
+
+Verified with Prettier, ESLint (`--max-warnings=0`), TypeScript type checking, production
+build, unit tests (`src/modules/mail/preview.test.mjs`, 6/6) and all 4 MongoDB mail suites
+(`gmail-connection`, `mail`, `mail-campaigns` and the new `tests/mail-i5.integration.mjs`
+covering the PRD `I5` example, live reply recheck, partial reply drop, RSVP preservation,
+`ADMIN`-only live-day guards and cross-wedding isolation).
 
 ### Resumable bulk email campaigns (E1–E3)
 

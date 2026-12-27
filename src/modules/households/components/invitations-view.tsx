@@ -1,4 +1,5 @@
-import type { CampaignSummary, Delivery } from '@/modules/mail/preview.types';
+import type { CampaignSummary, Delivery, MailPurpose } from '@/modules/mail/preview.types';
+import { when } from '@/modules/mail/format';
 import Link from 'next/link';
 import { useState, useRef } from 'react';
 import { CampaignPanel } from '@/modules/mail/components/campaign-panel';
@@ -23,6 +24,8 @@ type Props = {
   timeZone: string;
   initialDeliveries: Record<string, Delivery>;
   initialCampaigns?: CampaignSummary[];
+  initialPurpose?: MailPurpose;
+  initialEventId?: string;
   onSent: (id: string) => void;
   items: HouseholdItem[];
   events: HouseholdEventOption[];
@@ -32,10 +35,37 @@ type Props = {
 };
 const pageSize = 10;
 
+const PURPOSE_META: Record<
+  MailPurpose,
+  { tab: string; heading: string; subtitle: string; emptyNote: string }
+> = {
+  INVITATION: {
+    tab: 'Invitation',
+    heading: 'Create invitation',
+    subtitle: 'Step 1 — Select families to invite',
+    emptyNote: '',
+  },
+  REMINDER: {
+    tab: 'Reminder',
+    heading: 'Send RSVP reminder',
+    subtitle: 'Only unanswered functions from a sent invitation are included.',
+    emptyNote: 'Families who already answered every function or were never emailed are excluded.',
+  },
+  UPDATE: {
+    tab: 'Schedule update',
+    heading: 'Send schedule update',
+    subtitle: 'Select the updated function(s) and confirm affected families. RSVPs stay saved.',
+    emptyNote:
+      'Choose at least one affected wedding function. Live-day updates require Admin access.',
+  },
+};
+
 export function InvitationsView({
   timeZone,
   initialDeliveries,
   initialCampaigns = [],
+  initialPurpose,
+  initialEventId,
   onSent,
   items,
   events,
@@ -43,19 +73,57 @@ export function InvitationsView({
   onLink,
   busy,
 }: Props) {
+  const validInitialEvent =
+    initialEventId && events.some((ev) => ev.id === initialEventId) ? initialEventId : '';
   const [deliveries, setDeliveries] = useState(initialDeliveries);
   const [campaigns, setCampaigns] = useState<CampaignSummary[]>(initialCampaigns);
   const status = (item: HouseholdItem) => deliveries[item.id]?.status ?? 'Not sent';
-  const [creating, setCreating] = useState(false);
+  const [purpose, setPurpose] = useState<MailPurpose>(initialPurpose ?? 'INVITATION');
+  const [creating, setCreating] = useState(
+    Boolean(initialPurpose === 'REMINDER' || initialPurpose === 'UPDATE'),
+  );
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
-  const [event, setEvent] = useState('');
+  const [event, setEvent] = useState(initialPurpose === 'UPDATE' ? '' : validInitialEvent);
+  const [updateEventIds, setUpdateEventIds] = useState<string[]>(
+    validInitialEvent ? [validInitialEvent] : [],
+  );
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [preview, setPreview] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => {
+    if (!validInitialEvent || initialPurpose !== 'UPDATE') return [];
+    return items
+      .filter(
+        (item) =>
+          !eligibility(item) && item.replies.some((reply) => reply.eventId === validInitialEvent),
+      )
+      .map((item) => item.id);
+  });
+  const [preview, setPreview] = useState<{
+    ids: string[];
+    purpose: MailPurpose;
+    eventIds?: string[];
+  } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+
+  function composeIssue(item: HouseholdItem, targetPurpose: MailPurpose): string | null {
+    const base = eligibility(item);
+    if (base) return base;
+    if (targetPurpose === 'REMINDER') {
+      if (status(item) !== 'Sent') return 'Invitation not sent yet';
+      const relevant = event ? item.replies.filter((r) => r.eventId === event) : item.replies;
+      if (!relevant.length) return 'No functions';
+      if (!relevant.some((r) => r.answer === 'PENDING')) return 'Already responded';
+    }
+    if (targetPurpose === 'UPDATE' && updateEventIds.length > 0) {
+      if (!item.replies.some((r) => updateEventIds.includes(r.eventId))) {
+        return 'Not invited to selected function';
+      }
+    }
+    return null;
+  }
+
   const chosen = items.filter((item) => selected.includes(item.id));
-  const eligible = chosen.filter((item) => !eligibility(item));
+  const eligible = chosen.filter((item) => !composeIssue(item, creating ? purpose : 'INVITATION'));
   const shown = items.filter((item) => {
     const query = search.trim().toLowerCase();
     if (
@@ -63,20 +131,32 @@ export function InvitationsView({
       !item.email?.toLowerCase().includes(query)
     )
       return false;
-    if (event && !item.replies.some((reply) => reply.eventId === event)) return false;
+    if (creating && purpose === 'UPDATE') {
+      if (
+        updateEventIds.length > 0 &&
+        !item.replies.some((reply) => updateEventIds.includes(reply.eventId))
+      )
+        return false;
+    } else if (event && !item.replies.some((reply) => reply.eventId === event)) {
+      return false;
+    }
     if (creating) return !filter || item.cardStyle === filter;
     return !filter || filter === status(item) || filter === eligibility(item);
   });
   const pages = Math.max(1, Math.ceil(shown.length / pageSize));
   const current = Math.min(page, pages);
   const rows = shown.slice((current - 1) * pageSize, current * pageSize);
-  const group = creating ? shown.filter((item) => !eligibility(item)) : rows;
+  const group = creating ? shown.filter((item) => !composeIssue(item, purpose)) : rows;
   const all = group.length > 0 && group.every((item) => selected.includes(item.id));
-  if (preview.length)
+  const needsUpdateEvent = creating && purpose === 'UPDATE' && updateEventIds.length === 0;
+
+  if (preview?.ids.length)
     return (
       <InvitationReview
-        ids={preview}
-        previous={deliveries[preview[0]!]}
+        purpose={preview.purpose}
+        {...(preview.eventIds?.length && { eventIds: preview.eventIds })}
+        ids={preview.ids}
+        previous={deliveries[preview.ids[0]!]}
         onCampaign={(summary) => {
           setCampaigns((old) =>
             old.some((c) => c.campaignId === summary.campaignId)
@@ -85,18 +165,30 @@ export function InvitationsView({
           );
         }}
         onResult={(id, result) => {
+          if (preview.purpose !== 'INVITATION') return;
           setDeliveries((old) => ({ ...old, [id]: { ...old[id], ...result } }));
           if (result.status === 'Sent') onSent(id);
         }}
         onBack={() => {
-          setPreview([]);
+          setPreview(null);
           requestAnimationFrame(() => heading.current?.focus());
         }}
       />
     );
-  function review(list: HouseholdItem[]) {
+  function review(list: HouseholdItem[], targetPurpose: MailPurpose = purpose) {
     if (!list.length) return;
-    setPreview(list.map((item) => item.id));
+    const eventIds =
+      targetPurpose === 'UPDATE'
+        ? updateEventIds
+        : targetPurpose === 'REMINDER' && event
+          ? [event]
+          : undefined;
+    if (targetPurpose === 'UPDATE' && !eventIds?.length) return;
+    setPreview({
+      ids: list.map((item) => item.id),
+      purpose: targetPurpose,
+      ...(eventIds?.length && { eventIds }),
+    });
   }
   function reset() {
     setSearch('');
@@ -104,12 +196,24 @@ export function InvitationsView({
     setEvent('');
     setPage(1);
   }
-  function changeMode(next: boolean) {
+  function changeMode(next: boolean, nextPurpose?: MailPurpose) {
     reset();
+    if (nextPurpose) setPurpose(nextPurpose);
     setCreating(next);
-    if (!next) setSelected([]);
+    if (!next) {
+      setSelected([]);
+      setPurpose('INVITATION');
+    } else if (nextPurpose === 'REMINDER') {
+      setSelected([]);
+    }
     window.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
+  }
+  function toggleUpdateEvent(eventId: string, enabled: boolean) {
+    setUpdateEventIds((old) =>
+      enabled ? [...new Set([...old, eventId])] : old.filter((id) => id !== eventId),
+    );
+    setPage(1);
   }
   function toggle(list: HouseholdItem[], enabled: boolean) {
     const ids = list.map((item) => item.id);
@@ -216,11 +320,11 @@ export function InvitationsView({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 ref={heading} tabIndex={-1} className="font-display text-headline-lg outline-none">
-            {creating ? 'Create invitation' : 'Invitations'}
+            {creating ? PURPOSE_META[purpose].heading : 'Invitations'}
           </h2>
           <p className="mt-1 text-body-lg text-on-surface-variant">
             {creating
-              ? 'Step 1 — Select families'
+              ? PURPOSE_META[purpose].subtitle
               : 'Invite your loved ones and track their responses.'}
           </p>
         </div>
@@ -229,11 +333,85 @@ export function InvitationsView({
             ← Invitations
           </button>
         ) : (
-          <button className={primary} onClick={() => changeMode(true)}>
-            + Create invitation
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className={secondary} onClick={() => changeMode(true, 'REMINDER')}>
+              Send reminder
+            </button>
+            <button className={secondary} onClick={() => changeMode(true, 'UPDATE')}>
+              Schedule update
+            </button>
+            <button className={primary} onClick={() => changeMode(true, 'INVITATION')}>
+              + Create invitation
+            </button>
+          </div>
         )}
       </div>
+      {creating && (
+        <section aria-label="Email campaign type" className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(['INVITATION', 'REMINDER', 'UPDATE'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={purpose === option}
+                onClick={() => {
+                  setPurpose(option);
+                  setSelected([]);
+                  setPage(1);
+                }}
+                className={`min-h-10 cursor-pointer rounded-full px-4 text-label-md ${
+                  purpose === option
+                    ? 'bg-primary-container text-white'
+                    : 'border border-outline-variant bg-white text-on-surface-variant hover:bg-surface-container-low'
+                }`}
+              >
+                {PURPOSE_META[option].tab}
+              </button>
+            ))}
+          </div>
+          {PURPOSE_META[purpose].emptyNote && (
+            <p className="rounded-xl border border-outline-variant bg-white px-4 py-3 text-body-sm text-on-surface-variant">
+              {PURPOSE_META[purpose].emptyNote}
+            </p>
+          )}
+          {purpose === 'UPDATE' && (
+            <div className="rounded-2xl border border-outline-variant bg-white p-4">
+              <p className="text-label-lg text-primary">Select updated wedding function(s)</p>
+              <p className="mt-0.5 text-body-sm text-on-surface-variant">
+                Current saved times and venues shown below will be included in the email.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {events.map((option) => {
+                  const active = updateEventIds.includes(option.id);
+                  return (
+                    <label
+                      key={option.id}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 ${
+                        active
+                          ? 'border-primary-container bg-primary-fixed/20'
+                          : 'border-outline-variant bg-surface/50 hover:bg-surface-container-low'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className={check + ' mt-0.5'}
+                        checked={active}
+                        onChange={(e) => toggleUpdateEvent(option.id, e.target.checked)}
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-label-lg text-primary">{option.name}</span>
+                        <span className="block text-body-sm text-on-surface-variant">
+                          {when(option)}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
       {!creating && (
         <section
           aria-label="Invitation summary"
@@ -313,22 +491,24 @@ export function InvitationsView({
               </>
             )}
           </select>
-          <select
-            aria-label="Filter by wedding function"
-            className={field + ' flex-[1_1_180px]'}
-            value={event}
-            onChange={(e) => {
-              setEvent(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">All wedding functions</option>
-            {events.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
+          {!(creating && purpose === 'UPDATE') && (
+            <select
+              aria-label="Filter by wedding function"
+              className={field + ' flex-[1_1_180px]'}
+              value={event}
+              onChange={(e) => {
+                setEvent(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All wedding functions</option>
+              {events.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3 border-y border-outline-variant bg-primary-fixed/25 px-4 py-3 text-label-md text-primary">
           <label className="flex items-center gap-2">
@@ -401,7 +581,8 @@ export function InvitationsView({
             </thead>
             <tbody className="block divide-y divide-outline-variant/60 xl:table-row-group">
               {rows.map((item) => {
-                const issue = eligibility(item);
+                const baseIssue = eligibility(item);
+                const issue = composeIssue(item, creating ? purpose : 'INVITATION');
                 const response = responseLabel(item, event);
                 const checked = selected.includes(item.id);
                 return (
@@ -434,12 +615,12 @@ export function InvitationsView({
                       ) : (
                         'Missing email'
                       )}
-                      {issue && (
+                      {baseIssue && (
                         <button
                           className="block cursor-pointer text-primary underline"
                           onClick={() => onEdit(item)}
                         >
-                          {issue === 'No functions' ? 'Edit functions' : 'Edit email'}
+                          {baseIssue === 'No functions' ? 'Edit functions' : 'Edit email'}
                         </button>
                       )}
                     </td>
@@ -459,7 +640,9 @@ export function InvitationsView({
                       <span
                         className={
                           'inline-block rounded-full px-2 py-1 text-label-sm ' +
-                          (issue ? 'bg-tertiary-fixed/60' : 'bg-surface-container-high')
+                          (!creating && issue
+                            ? 'bg-tertiary-fixed/60'
+                            : 'bg-surface-container-high')
                         }
                       >
                         {creating
@@ -514,7 +697,15 @@ export function InvitationsView({
                         <p className="truncate px-3 py-2 text-on-surface-variant">
                           {item.contactName}
                         </p>
-                        <button onClick={() => review([item])}>Preview invitation</button>
+                        <button onClick={() => review([item], 'INVITATION')}>
+                          Preview invitation
+                        </button>
+                        {status(item) === 'Sent' &&
+                          item.replies.some((reply) => reply.answer === 'PENDING') && (
+                            <button onClick={() => review([item], 'REMINDER')}>
+                              Preview reminder
+                            </button>
+                          )}
                         {!item.replies.length && (
                           <p className="px-3 text-body-sm text-on-surface-variant">
                             Edit this family and select a function to share a link.
@@ -571,7 +762,11 @@ export function InvitationsView({
           <button className={secondary} onClick={() => changeMode(false)}>
             Cancel
           </button>
-          <button className={primary} disabled={!eligible.length} onClick={() => review(chosen)}>
+          <button
+            className={primary}
+            disabled={!eligible.length || needsUpdateEvent}
+            onClick={() => review(chosen, purpose)}
+          >
             Continue to preview →
           </button>
         </div>

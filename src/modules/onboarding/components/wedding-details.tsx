@@ -125,7 +125,8 @@ export function WeddingDetails({
             <div className="relative">
               <select
                 id="wedding-timezone"
-                className={`${inputClass} cursor-pointer appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none truncate pr-10 leading-normal`}
+                className={`${inputClass} cursor-pointer appearance-none bg-none py-0 pr-10 leading-[3.125rem] truncate`}
+                style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none' }}
                 value={details.timeZone}
                 onChange={(event) => {
                   setDateError(false);

@@ -1,5 +1,8 @@
 import type { HouseholdEventOption } from '@/modules/households/household.types';
 
+export const mailPurposes = ['INVITATION', 'REMINDER', 'UPDATE'] as const;
+export type MailPurpose = (typeof mailPurposes)[number];
+
 export type DeliveryStatus = 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Needs review' | 'Skipped';
 
 export type InvitationRecipient = {
@@ -14,6 +17,8 @@ export type InvitationRecipient = {
 
 export type InvitationPreview = {
   campaignId: string;
+  purpose?: MailPurpose;
+  eventIds?: string[];
   provider?: 'gmail' | 'resend' | null;
   eligibleCount: number;
   weddingName: string;
@@ -35,7 +40,8 @@ export type Delivery = {
 export type CampaignSummary = {
   campaignId: string;
   provider: 'gmail' | 'resend';
-  purpose: 'INVITATION';
+  purpose: MailPurpose;
+  eventIds?: string[];
   status?: DeliveryStatus;
   total: number;
   sent: number;

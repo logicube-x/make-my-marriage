@@ -144,7 +144,7 @@ export function TasksView({
     task?: TaskItem | undefined;
   }>({ open: false, mode: 'create' });
 
-  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [togglingIds, setTogglingIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -188,11 +188,16 @@ export function TasksView({
   }
 
   async function toggleStatus(task: TaskItem) {
-    if (togglingId) return;
-    setTogglingId(task.id);
+    if (togglingIds.includes(task.id)) return;
+    const prevStatus = task.status;
+    const nextStatus: TaskStatus = prevStatus === 'PENDING' ? 'COMPLETED' : 'PENDING';
+    setTogglingIds((current) => [...current, task.id]);
     setPageError('');
     setFeedback('');
-    const nextStatus: TaskStatus = task.status === 'PENDING' ? 'COMPLETED' : 'PENDING';
+    // Optimistically reflect the toggle immediately and revert on failure.
+    setItems((current) =>
+      current.map((item) => (item.id === task.id ? { ...item, status: nextStatus } : item)),
+    );
     try {
       const csrf = await teamCsrfToken();
       const response = await fetch(`/api/v1/tasks/${task.id}`, {
@@ -208,6 +213,9 @@ export function TasksView({
         error?: { message?: string };
       };
       if (!response.ok || !payload.data?.task) {
+        setItems((current) =>
+          current.map((item) => (item.id === task.id ? { ...item, status: prevStatus } : item)),
+        );
         setPageError(payload.error?.message ?? 'Could not update the task status.');
         return;
       }
@@ -219,9 +227,12 @@ export function TasksView({
           : `Reopened "${updated.title}".`,
       );
     } catch {
+      setItems((current) =>
+        current.map((item) => (item.id === task.id ? { ...item, status: prevStatus } : item)),
+      );
       setPageError('Connection failed while updating the task. Please try again.');
     } finally {
-      setTogglingId(null);
+      setTogglingIds((current) => current.filter((id) => id !== task.id));
     }
   }
 
@@ -490,7 +501,7 @@ export function TasksView({
                 <ul className="divide-y divide-outline-variant/60 overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-ambient">
                   {visibleItems.map((task) => {
                     const done = task.status === 'COMPLETED';
-                    const busy = togglingId === task.id;
+                    const busy = togglingIds.includes(task.id);
                     return (
                       <li
                         key={task.id}

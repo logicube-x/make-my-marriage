@@ -170,19 +170,24 @@ test('wedding setup, retry, isolation, local drafts and simultaneous changes', a
     const tasks = db.collection('tasks');
     const applied = await saveSetup(memberA, chosen, 2);
     assert.deepEqual(applied.saved.work.functions, selection.functions);
-    assert.equal(applied.saved.work.tasks.length, 7);
+    // Only general tasks + tasks for selected functions (roka-maiyan, outfits) are created.
+    assert.equal(applied.saved.work.tasks.length, 2);
     assert.equal(await tasks.countDocuments({ ...scope, dueOn: { $exists: true } }), 0);
     assert.deepEqual(await saveSetup(memberA, chosen, 2), applied);
     assert.deepEqual(await readSetup(await resolveSession(await session(0, 1))), applied.saved);
     assert.equal((await readSetup(memberB)).work, undefined);
     assert.equal(await events.countDocuments({ weddingId: weddingB._id }), 0);
     assert.equal(await tasks.countDocuments({ weddingId: weddingB._id }), 0);
+    const fullSelection = {
+      functions: ['Roka', 'Mehendi', 'Anand Karaj', 'Reception', 'Family dinner'],
+      checklist: true,
+    };
     const repeated = await Promise.all([
-      saveSetup(memberA, { ...plan, selection }, 3),
-      saveSetup(memberA, { ...plan, selection }, 3),
+      saveSetup(memberA, { ...plan, selection: fullSelection }, 3),
+      saveSetup(memberA, { ...plan, selection: fullSelection }, 3),
     ]);
     assert.ok(repeated.some((result) => result.saved));
-    assert.equal(await events.countDocuments(scope), 2);
+    assert.equal(await events.countDocuments(scope), 5);
     assert.equal(await tasks.countDocuments(scope), 7);
     assert.equal(await tasks.countDocuments({ ...scope, dueOn: '2092-02-22' }), 7);
     await tasks.updateOne(
@@ -194,13 +199,13 @@ test('wedding setup, retry, isolation, local drafts and simultaneous changes', a
       { $set: { dueMode: 'MANUAL', dueOn: '2092-01-01' } },
     );
     const moved = { ...plan, details: { ...plan.details, date: '2092-03-07' } };
-    assert.deepEqual((await saveSetup(memberA, moved, 4)).saved.selection, selection);
+    assert.deepEqual((await saveSetup(memberA, moved, 4)).saved.selection, fullSelection);
     assert.equal(await tasks.countDocuments({ ...scope, dueOn: '2092-02-29' }), 5);
     assert.ok((await saveSetup(memberA, noDate, 5)).saved);
     assert.equal(await tasks.countDocuments({ ...scope, dueOn: { $exists: false } }), 5);
     assert.equal((await tasks.findOne({ ...scope, templateKey: 'gurdwara' })).dueOn, '2092-02-22');
     assert.equal((await tasks.findOne({ ...scope, templateKey: 'langar' })).dueOn, '2092-01-01');
-    assert.equal(await events.countDocuments(scope), 2);
+    assert.equal(await events.countDocuments(scope), 5);
     await weddings.updateOne(wedding, { $set: { state: 'DELETING' } });
     assert.equal(await readSetup(memberA), null);
     assert.ok('error' in (await saveSetup(memberA, plan, 2)));
@@ -219,7 +224,7 @@ test('wedding setup, retry, isolation, local drafts and simultaneous changes', a
       assert.ok('error' in (await saveSetup(local, plan, 0)));
       const localPlan = await saveSetup(local, chosen, 1);
       assert.deepEqual(localPlan.saved.work.functions, selection.functions);
-      assert.equal(localPlan.saved.work.tasks.length, 7);
+      assert.equal(localPlan.saved.work.tasks.length, 2);
       assert.deepEqual(await readSetup(await resolveSession(await session(2))), localPlan.saved);
       assert.ok((await onboardingPage(localSession)).includes('Family dinner'));
       assert.equal(await members.countDocuments({ userId: ids[2] }), 0);
