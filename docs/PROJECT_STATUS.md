@@ -73,11 +73,14 @@ This order is a planning suggestion. Confirm scope before starting a new phase.
 
 ### Vercel deployment & Google Sign-In (OIDC)
 
-**Live on Vercel · Google Sign-In code complete (pending Google Cloud credentials) · 2026-12-27**
+**Live & verified on Vercel · 2026-12-27**
 
-Deployed `dev` (`4c28dda`) to **`https://make-my-marriage-pi.vercel.app`** with MongoDB Atlas
-(`0.0.0.0/0` network access), `APP_ORIGIN`, and Resend email verification verified live in
-Gmail (`?verified=1`).
+Deployed `dev` (`4c28dda` → `4f0d83b` → `8796b4b`) to **`https://make-my-marriage-pi.vercel.app`**
+with MongoDB Atlas (`0.0.0.0/0` network access), `APP_ORIGIN`, Resend email verification
+(`?verified=1`), live `/privacy` & `/terms` pages, and Google OAuth publishing status set to
+**In production**. **Verified live:** clicking **Continue with Google** on
+`https://make-my-marriage-pi.vercel.app/login` signs users straight into their verified account
+with 1 click (`openid email profile` only, kept strictly separate from Gmail sending).
 
 Implemented **Continue with Google** (OIDC authorization code flow with PKCE `S256`, `state`,
 `nonce`, and `openid email profile` scopes only — kept strictly separate from Gmail sending):
@@ -92,10 +95,12 @@ Implemented **Continue with Google** (OIDC authorization code flow with PKCE `S2
   `passwordHash`/`verification` before linking to prevent pre-account takeover.
 - Wired the existing **Continue with Google** button in `AuthForm` and surfaced clear error
   banners on `/login` for `unavailable`, `cancelled`, `conflict`, and `error`.
+- Added `/privacy` and `/terms` pages (`8796b4b`) required to publish the Google OAuth consent
+  screen.
 
-Next: add `GOOGLE_AUTH_CLIENT_ID` and `GOOGLE_AUTH_CLIENT_SECRET` (new/rotated OAuth Web
-client with `/api/v1/auth/google/callback` redirect URI) in Vercel & local `.env.local`,
-run `scripts/auth-indexes.mjs`, and verify a live Google sign-in.
+Remaining optional setup: add `GOOGLE_AUTH_CLIENT_ID` & `GOOGLE_AUTH_CLIENT_SECRET` to local
+`.env.local` for localhost testing, and rotate/delete the previously exposed `Make My Marriage
+Gmail` client secret before ever activating live Gmail sending.
 
 ### Reminders & Event-Update Emails (I5)
 
