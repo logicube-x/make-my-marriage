@@ -71,6 +71,23 @@ This order is a planning suggestion. Confirm scope before starting a new phase.
 
 ## Milestone log
 
+### Custom domain (`makemymarriag.me`), Resend DNS & Google Sign-In
+
+**Live & verified · 2026-12-28**
+
+Connected custom domain **`https://makemymarriag.me`** (GitHub Student Developer Pack / Namecheap):
+
+- **Vercel:** Added `makemymarriag.me` (`A @ → 216.198.79.1`), SSL active (`HTTP/2 200`),
+  updated `APP_ORIGIN=https://makemymarriag.me` and redeployed.
+- **Resend:** Added DKIM, SPF (`rsend` / `send`), and DMARC records on Namecheap; domain
+  status is **`Verified`** (`RESEND FORGE: Ready`). Updated
+  `RESEND_FROM="Make My Marriage <noreply@makemymarriag.me>"` so verification codes,
+  invitations, reminders, and schedule updates can deliver to **any** email address.
+- **Google Sign-In:** Added `https://makemymarriag.me` origin, callback URI, and authorised
+  domain on the `Make My Marriage Sign-In` OAuth client (`In production`).
+- **Homepage:** Added **Continue with Google** CTA for signed-out visitors and changed the
+  signed-in hero button to **Go to dashboard →** (`ccf62a4`).
+
 ### Vercel deployment & Google Sign-In (OIDC)
 
 **Live & verified on Vercel · 2026-12-27**
