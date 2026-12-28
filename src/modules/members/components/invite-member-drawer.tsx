@@ -21,6 +21,9 @@ export function InviteMemberDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [createdUrl, setCreatedUrl] = useState('');
+  const [emailStatus, setEmailStatus] = useState<
+    'sent' | 'failed' | 'unconfigured' | 'skipped' | null
+  >(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -31,6 +34,7 @@ export function InviteMemberDrawer({
       setRole('ADMIN');
       setError('');
       setCreatedUrl('');
+      setEmailStatus(null);
       setCopied(false);
       if (!dialog.open) dialog.showModal();
       window.setTimeout(() => emailRef.current?.focus(), 0);
@@ -63,7 +67,11 @@ export function InviteMemberDrawer({
         body: JSON.stringify({ email: trimmed, role }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
-        data?: { invite?: TeamInviteItem; inviteUrl?: string };
+        data?: {
+          invite?: TeamInviteItem;
+          inviteUrl?: string;
+          emailStatus?: 'sent' | 'failed' | 'unconfigured' | 'skipped';
+        };
         error?: { message?: string };
       };
       if (!response.ok || !payload.data?.invite || !payload.data.inviteUrl) {
@@ -71,6 +79,7 @@ export function InviteMemberDrawer({
         return;
       }
       onCreated(payload.data.invite);
+      setEmailStatus(payload.data.emailStatus ?? 'unconfigured');
       setCreatedUrl(payload.data.inviteUrl);
     } catch {
       setError('Connection failed. Please try again.');
@@ -122,11 +131,28 @@ export function InviteMemberDrawer({
 
         {createdUrl ? (
           <div className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
-            <div className="rounded-xl border border-secondary-fixed-dim bg-secondary-container/40 p-4 text-body-sm text-primary">
-              <strong>Invitation created.</strong> Share this one-time link directly with{' '}
-              <strong>{email.trim().toLowerCase()}</strong>. It expires in 7 days and will not be
-              shown again after closing this panel.
-            </div>
+            {emailStatus === 'sent' ? (
+              <div className="rounded-xl border border-secondary-fixed-dim bg-secondary-container/40 p-4 text-body-sm text-primary">
+                <strong>Invitation emailed!</strong> We sent a one-time invitation email to{' '}
+                <strong>{email.trim().toLowerCase()}</strong>. You can also copy the backup link
+                below before closing this panel.
+              </div>
+            ) : emailStatus === 'failed' ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed/50 p-4 text-body-sm text-on-tertiary-fixed"
+              >
+                <strong>Invite created, but the email could not be sent.</strong> Share this
+                one-time link directly with <strong>{email.trim().toLowerCase()}</strong>. It
+                expires in 7 days and will not be shown again after closing this panel.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-secondary-fixed-dim bg-secondary-container/40 p-4 text-body-sm text-primary">
+                <strong>Invitation created.</strong> Share this one-time link directly with{' '}
+                <strong>{email.trim().toLowerCase()}</strong>. It expires in 7 days and will not be
+                shown again after closing this panel.
+              </div>
+            )}
             <label className="flex flex-col gap-1.5">
               <span className="text-label-lg text-primary">Private invitation link</span>
               <input
@@ -238,7 +264,7 @@ export function InviteMemberDrawer({
                 disabled={busy}
                 className="min-h-11 cursor-pointer rounded-xl bg-primary-container px-5 py-2.5 text-label-lg text-white hover:bg-primary disabled:opacity-60"
               >
-                {busy ? 'Creating invite…' : 'Create invite link'}
+                {busy ? 'Sending invite…' : 'Send invite'}
               </button>
             </div>
           </form>

@@ -25,13 +25,17 @@ import type {
   TeamServiceResult,
 } from '@/modules/members/member.types';
 import type { PlanningRole } from '@/modules/onboarding/onboarding.types';
-import { bumpTeamRev } from '@/modules/onboarding/onboarding.repository';
+import { bumpTeamRev, readWedding } from '@/modules/onboarding/onboarding.repository';
 import { unassignTasksForMember } from '@/modules/tasks/task.repository';
 import {
   revokeAllUserSessions,
   rotateForMembership,
   type TeamAccount,
 } from '@/server/auth/session';
+import {
+  sendTeamInviteEmail,
+  type TeamInviteEmailStatus,
+} from '@/server/integrations/resend/team-invite';
 import { connectMongoDB } from '@/server/mongodb';
 import { digest, token } from '@/server/security/credentials';
 
@@ -112,7 +116,13 @@ export async function inviteTeamMember(
   account: TeamAccount,
   body: Record<string, unknown>,
   origin: string,
-): Promise<TeamServiceResult<{ invite: TeamInviteItem; inviteUrl: string }>> {
+): Promise<
+  TeamServiceResult<{
+    invite: TeamInviteItem;
+    inviteUrl: string;
+    emailStatus: TeamInviteEmailStatus;
+  }>
+> {
   if (!account.membership) {
     return {
       ok: false,
@@ -194,6 +204,27 @@ export async function inviteTeamMember(
   if (!created.ok) return created;
 
   const baseOrigin = (process.env.APP_ORIGIN?.trim() || origin).replace(/\/+$/, '');
+  const inviteUrl = `${baseOrigin}/team/accept#token=${rawToken}`;
+  const wedding = await readWedding(weddingId);
+  const bride = wedding?.couple?.brideName?.trim() || '';
+  const groom = wedding?.couple?.groomName?.trim() || '';
+  const weddingName =
+    bride && groom
+      ? `${bride} & ${groom}’s Wedding`
+      : bride || groom
+        ? `${bride || groom}’s Wedding`
+        : 'Make My Marriage';
+
+  const emailStatus = await sendTeamInviteEmail({
+    to: created.invite.recipientEmail,
+    inviteId: created.invite.id,
+    inviterName: account.user.fullName,
+    weddingName,
+    role: created.invite.invitedRole,
+    inviteUrl,
+    expiresAt: created.invite.expiresAt,
+  });
+
   return {
     ok: true,
     data: {
@@ -203,7 +234,8 @@ export async function inviteTeamMember(
         invitedRole: created.invite.invitedRole,
         expiresAt: created.invite.expiresAt.toISOString(),
       },
-      inviteUrl: `${baseOrigin}/team/accept#token=${rawToken}`,
+      inviteUrl,
+      emailStatus,
     },
   };
 }
