@@ -314,6 +314,7 @@ export async function confirmInvitation(
   if (
     !validHouseholdId(campaignId) ||
     !isMailPurpose(purpose) ||
+    purpose === 'THANKS' ||
     !Array.isArray(householdIds) ||
     householdIds.length === 0 ||
     householdIds.length > MAX_CAMPAIGN_HOUSEHOLDS ||

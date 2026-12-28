@@ -61,6 +61,7 @@ export async function previewInvitations(
   const eventIds = ids(body.eventIds);
   if (
     !isMailPurpose(body.purpose) ||
+    body.purpose === 'THANKS' ||
     !requested ||
     ('eventIds' in body && !eventIds) ||
     Object.keys(body).some((key) => !['householdIds', 'purpose', 'eventIds'].includes(key))

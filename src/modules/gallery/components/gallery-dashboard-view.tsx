@@ -82,6 +82,12 @@ export function GalleryDashboardView({
         </div>
         {!localOnly && (
           <div className="flex flex-wrap gap-2">
+            <Link
+              href="/gallery/thanks"
+              className="inline-flex min-h-10 items-center rounded-xl border border-outline-variant bg-white px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low"
+            >
+              Thank-you &amp; send
+            </Link>
             <button
               type="button"
               onClick={() => setShareOpen(true)}

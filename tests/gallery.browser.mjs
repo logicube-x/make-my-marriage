@@ -262,7 +262,7 @@ test('G3 gallery browser flow: team upload, B2 storage, GPS strip, share link, g
       }
       await Promise.all([
         db.collection('photos').deleteMany({ weddingId }),
-        db.collection('accessgrants').deleteMany({ weddingId }),
+        db.collection('accessGrants').deleteMany({ weddingId }),
         db.collection('events').deleteMany({ weddingId }),
         db.collection('tasks').deleteMany({ weddingId }),
         db.collection('memberships').deleteMany({ weddingId }),

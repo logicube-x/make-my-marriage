@@ -1,6 +1,6 @@
 import type { HouseholdEventOption } from '@/modules/households/household.types';
 
-export const mailPurposes = ['INVITATION', 'REMINDER', 'UPDATE'] as const;
+export const mailPurposes = ['INVITATION', 'REMINDER', 'UPDATE', 'THANKS'] as const;
 export type MailPurpose = (typeof mailPurposes)[number];
 
 export type DeliveryStatus = 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Needs review' | 'Skipped';

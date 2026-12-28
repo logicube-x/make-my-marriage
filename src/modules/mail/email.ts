@@ -18,6 +18,11 @@ const PURPOSE_LABELS: Record<MailPurpose, { eyebrow: string; heading: string; ct
     heading: 'Updated celebrations',
     cta: 'View updated details',
   },
+  THANKS: {
+    eyebrow: 'THANK YOU & PHOTOS',
+    heading: 'Wedding photo albums',
+    cta: 'Open wedding gallery',
+  },
 };
 
 function escapeHtml(value: string) {

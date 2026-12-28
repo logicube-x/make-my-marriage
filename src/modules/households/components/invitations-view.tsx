@@ -58,6 +58,12 @@ const PURPOSE_META: Record<
     emptyNote:
       'Choose at least one affected wedding function. Live-day updates require Admin access.',
   },
+  THANKS: {
+    tab: 'Thank-you',
+    heading: 'Thank-you & gallery',
+    subtitle: 'Send thank-you notes and the private photo gallery link from Photo Gallery.',
+    emptyNote: 'Manage thank-you messages and gallery campaigns inside Photo Gallery.',
+  },
 };
 
 export function InvitationsView({

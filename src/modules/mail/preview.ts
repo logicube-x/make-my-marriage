@@ -21,6 +21,11 @@ const PURPOSE_COPY: Record<MailPurpose, { subject: (name: string) => string; mes
     message:
       'We have updated the details for the celebrations listed below. Your existing RSVP remains saved and you can review it anytime using your private link.',
   },
+  THANKS: {
+    subject: (name) => 'Thank you & wedding photos — ' + name,
+    message:
+      'Thank you for celebrating with us and making our wedding unforgettable. Browse and download our approved photo albums using the private link below.',
+  },
 };
 
 export function buildPreview(

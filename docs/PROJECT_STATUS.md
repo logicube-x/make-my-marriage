@@ -76,6 +76,36 @@ The homepage demo uses sample data.
 
 ## Milestone log
 
+### Wedding Photo Gallery Phase 2 — Thank-You & Gallery Distribution (G4)
+
+**Verified locally & with live Resend delivery · 2026-12-29**
+
+Implemented **Phase 2 (`G4`)** reusing `Wedding.site.published.thankYou`, `MailBatch`
+(`purpose: 'THANKS'`), `mail.repository.ts`, `createGalleryLink()`, and Resend/Gmail adapters
+(styled from Stitch Screen `14` — desktop `1440px` + responsive mobile `390px`):
+
+- **Backend:** `src/modules/gallery/thanks.types.ts`, `thanks.schema.ts` (strict pure-TS
+  validation rejecting unknown fields), `thanks-email.ts` (escaped HTML + text with album
+  summary, private link, and gallery expiry date), `thanks.service.ts` (`getThanksOverview`,
+  `publishThankYouMessage`, `previewThanksCampaign`, `sendThanksCampaign`,
+  `sendNextThanksBatch`, `retryFailedThanks`, `listThanksRecipients`), and `thanks.actions.ts`.
+- **UI & routing:** `/gallery/thanks` (`src/app/gallery/thanks/page.tsx` +
+  `src/modules/gallery/components/thank-you-view.tsx`) linked from `/gallery`
+  (`Thank-you & send`), with thank-you editor + live guest card preview, recipient selection
+  and preview dialog (flags missing/invalid emails separately), explicit send confirmation,
+  50-recipient batch progress, failed-only retry, and recipient delivery status table.
+- **Exhaustive mail purpose update:** Added `'THANKS'` to `mailPurposes` across
+  `src/modules/mail/*` and `invitations-view.tsx` while guarding legacy
+  `/api/v1/invitations/*` endpoints away from `THANKS` until the OpenAPI spec arrives.
+- **Verified:** `prettier --check .`, `eslint . --max-warnings=0`, `tsc --noEmit`,
+  `next build` (57/57 routes including `/gallery/thanks`), G4 unit tests (`3/3`:
+  `thanks.schema.test.mjs`), and Atlas integration test (`tests/thanks.integration.mjs` —
+  publish note, preview deduplication, 52 households chunked into `50 + 2`, double-submit
+  guard, `Sent`/`Failed` tracking, failed-only retry, cross-wedding isolation, expired
+  gallery `410` denial, full cleanup), and manual live Resend delivery confirmed from
+  `noreply@makemymarriag.me` to an external inbox via `/gallery/thanks`.
+- **Also fixed:** `accessGrants` collection casing in `tests/gallery.browser.mjs` cleanup.
+
 ### Wedding Photo Gallery live Backblaze B2 + Chromium verification (G3 Phase 1)
 
 **Verified locally with live private Backblaze B2 · 2026-12-28**

@@ -63,6 +63,17 @@ const REVIEW_COPY: Record<
     linkNote:
       'Existing RSVPs stay saved. Families can review the updated schedule anytime with their private link.',
   },
+  THANKS: {
+    title: 'Review thank-you & gallery emails',
+    detailsHeading: 'Campaign details',
+    functionsHeading: 'Published albums',
+    messageHeading: 'Thank-you message',
+    eyebrow: 'Thank you & photos',
+    emailHeading: 'Wedding photo albums',
+    emailCta: 'Open wedding gallery',
+    singleHint: 'Send the thank-you note and private gallery link to this family.',
+    linkNote: 'Use the Thank-you & send page inside Photo Gallery to distribute gallery links.',
+  },
 };
 
 async function getPreview(

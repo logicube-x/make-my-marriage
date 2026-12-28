@@ -12,6 +12,7 @@ import type {
 function purposeLabel(purpose: MailPurpose) {
   if (purpose === 'REMINDER') return 'Reminder';
   if (purpose === 'UPDATE') return 'Schedule update';
+  if (purpose === 'THANKS') return 'Thank-you & gallery';
   return 'Invitation';
 }
 
