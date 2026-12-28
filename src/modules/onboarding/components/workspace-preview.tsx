@@ -255,6 +255,7 @@ export function WorkspacePreview({
             label === 'Events' ||
             label === 'Tasks' ||
             label === 'Expenses' ||
+            label === 'Vendors' ||
             label === 'Guest Management' ||
             label === 'Invitations' ||
             label === 'Wedding Website' ||
@@ -269,15 +270,17 @@ export function WorkspacePreview({
                       ? '/tasks'
                       : label === 'Expenses'
                         ? '/expenses'
-                        : label === 'Guest Management'
-                          ? '/guests'
-                          : label === 'Invitations'
-                            ? '/invitations'
-                            : label === 'Wedding Website'
-                              ? '/website'
-                              : label === 'Live Streaming'
-                                ? '/live-streaming'
-                                : '/team'
+                        : label === 'Vendors'
+                          ? '/vendors'
+                          : label === 'Guest Management'
+                            ? '/guests'
+                            : label === 'Invitations'
+                              ? '/invitations'
+                              : label === 'Wedding Website'
+                                ? '/website'
+                                : label === 'Live Streaming'
+                                  ? '/live-streaming'
+                                  : '/team'
                 }
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >
@@ -420,6 +423,12 @@ export function WorkspacePreview({
                 className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
               >
                 Expenses
+              </Link>
+              <Link
+                href="/vendors"
+                className="text-label-lg text-primary-container underline underline-offset-4 lg:hidden"
+              >
+                Vendors
               </Link>
               <Link
                 href="/guests"

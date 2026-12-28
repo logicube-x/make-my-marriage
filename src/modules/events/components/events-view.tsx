@@ -16,7 +16,7 @@ const navItems = [
   { icon: 'event', label: 'Events', href: '/events', active: true },
   { icon: 'check_circle', label: 'Tasks', href: '/tasks', active: false },
   { icon: 'payments', label: 'Expenses', href: '/expenses', active: false },
-  { icon: 'storefront', label: 'Vendors', href: null, active: false },
+  { icon: 'storefront', label: 'Vendors', href: '/vendors', active: false },
   { icon: 'group', label: 'Guest Management', href: '/guests', active: false },
   { icon: 'mail', label: 'Invitations', href: '/invitations', active: false },
   { icon: 'language', label: 'Wedding Website', href: '/website', active: false },

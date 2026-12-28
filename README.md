@@ -282,3 +282,18 @@ Keep `pnpm-lock.yaml` with dependency changes. Prettier skips `docs/` and genera
 - [Product requirements](docs/PRD.md), [system design](docs/SYSTEM_DESIGN.md),
   [database design](docs/DB_DESIGN.md) and [API design](docs/API_DESIGN.md) describe
   the planned application. Feature modules and integrations will be added incrementally.
+
+## Vendor discovery
+
+Open `/vendors` as a verified wedding member. With no configuration, a search
+offers a Google Maps link for the requested service and locality.
+
+In-app listings require Places API (New). Review billing and quotas before setting
+`GOOGLE_PLACES_API_KEY` in the server environment. Restrict the key to that API.
+Text Search requests up to ten results including ratings, phone numbers and websites.
+Each member can make 30 requests per wedding per fixed 15-minute window. Reloading a
+results URL can run another search. The application does not store listings.
+
+Run the browser test against a local development database and server with the key
+unset. Run unit tests with simulated responses using
+`node --conditions=react-server --test src/modules/vendors/vendor.test.mjs`.
