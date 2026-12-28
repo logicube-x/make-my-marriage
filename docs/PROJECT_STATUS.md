@@ -2,11 +2,14 @@
 
 ## Current status
 
-**Active work · Step 5.5.4 · Reminders & Event-Update Emails (I5) · 2026-12-27**
+**Active work · Wedding Photo Gallery (G3–G4) · Vendor Discovery (F2) paused · 2026-12-28**
 
-Bulk campaigns (`E1–E3`) and reminders/schedule updates (`I5`) are verified locally with
-simulated provider responses. Live `INVITATION` sending via Resend is verified; live Gmail
-OAuth sending remains inactive until credentials are rotated and connected.
+The custom domain (`https://makemymarriag.me`), Google sign-in and Resend domain verification
+are live. **Wedding Photo Gallery (`G3`) backend foundation** is now built and verified locally
+against MongoDB Atlas using a dev-only mock storage adapter while **Cloudflare R2 credentials**,
+the **original OpenAPI specification** (required before implementing REST endpoints), and
+**Stitch Photo Gallery screens** are pending. **Vendor Discovery (`F2`)** is preserved and
+**paused** while Google Cloud billing verification is under review.
 
 | Area | Verified so far | Still to verify |
 | --- | --- | --- |
@@ -14,21 +17,31 @@ OAuth sending remains inactive until credentials are rotated and connected.
 | Resend (5.5.3, E1–E3) | Bulk campaigns chunk into batches of 50 with retries and campaign progress. Live 2-family Resend test delivered the primary Gmail invitation and marked the `+` alias `Failed` with retry ready. | Run a live reminder or schedule update test when ready. |
 | Reminders & updates (I5) | `REMINDER` emails include only unanswered functions from sent invitations and recheck live replies before dispatch. `UPDATE` emails require affected functions, preserve RSVPs, and enforce `ADMIN`-only live-day sends. | Test in browser against controlled test families. |
 | Gmail API (5.5.3) | Local OAuth callback and sending logic passed tests with simulated Google responses. | Complete live consent, confirm token refresh and send one approved test email. |
-| Guest access | Private RSVP links worked on the development laptop. | Test a fresh link from a public HTTPS origin on another device. |
+| Guest access | A public invitation opened on mobile and the RSVP was recorded with 3 attending and 2 declining. | Verify corrections across multiple functions. |
 
 ### Next steps for the current milestone
 
-1. Confirm the previously exposed client secret was disabled and replaced. Keep all credentials
-   private. Follow the [Gmail setup instructions](../README.md#connect-a-single-gmail-sender-locally).
-   Free port 3000, run `pnpm gmail:connect` and complete consent on the laptop within five minutes.
-   Use the Google test account matching the verified team account. Restart the app with `pnpm dev`.
-2. Check that the preview shows Gmail, the intended recipient and the correct functions.
-   With explicit permission, send once to a controlled inbox using a fresh test household.
-   Check provider acceptance, inbox receipt and the personalised content. Reconcile any uncertain
-   result before attempting another send.
-3. Open the invitation without signing in. Reply per function, change one reply and refresh
-   the organiser dashboard. Verify each household counts once per function and that a correction
-   replaces the earlier reply. Record the results here.
+**Wedding Photo Gallery (`G3–G4`)**
+1. Provide the **original OpenAPI specification** file before implementing gallery REST routes
+   (`/api/v1/albums`, `/api/v1/photos/*`, `GALLERY` `/api/v1/links`, and `THANKS` mail).
+2. Generate the 9 Photo Gallery screens in Stitch (desktop + mobile) and share them once ready.
+3. Configure **Cloudflare R2** (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+   `R2_BUCKET`, CORS for `https://makemymarriag.me` and `http://localhost:3000`) and decide on
+   resized thumbnail generation (`sharp` or Cloudflare Images).
+4. After Phase 1 (`G3`) is complete and verified end-to-end, implement Phase 2 (`G4`):
+   thank-you message publication, gallery distribution via Resend campaigns (with expiry date)
+   and delivery tracking.
+
+**Paused · Vendor Discovery (`F2`)**
+- Preserved untouched in `src/modules/vendors/`, `src/app/vendors/`,
+  `src/server/integrations/google/places.ts`, and `tests/vendors.browser.mjs`.
+- Waiting on Google Cloud billing verification under review, enabling **Places API (New)**,
+  configuring restricted `GOOGLE_PLACES_API_KEY`, obtaining the original OpenAPI file, and
+  verifying real vendor listings.
+
+**Other pending setup**
+- Keep Gmail sender authorisation separate from Google sign-in; rotate any exposed secret
+  before connecting live Gmail sending.
 
 ### Existing functionality
 
@@ -50,26 +63,66 @@ verification. Production always requires email verification.
 
 The homepage demo uses sample data.
 
-### Proposed roadmap after Step 5.5.3
+### Proposed roadmap after Vendor Discovery
 
-This order is a planning suggestion. Confirm scope before starting a new phase.
-
-1. **Remote RSVP testing.** Evaluate a no-cost HTTPS deployment with a host-provided address.
-   Verify production settings and cookies, then generate a new invitation from the public
-   origin. Test on a phone outside the development network. Existing localhost links stay local.
-2. **Email campaigns and reminders (E1–E3, I5).** Extend the existing preview to resumable
-   batches of up to 50 individual messages. Track per-family outcomes, reconcile uncertain
-   sends and support safe retries. Plan delivery tracking by provider. Add immediate and
-   scheduled reminders for unanswered functions on sent invitations, followed by event updates.
-3. **Vendor discovery (F2).** Search Google Places by service and area, compare listings and
-   show contact options. Review provider costs before activation. Bookings remain outside V1.
-4. **Photo albums and thank-you emails (G3–G4).** Add private R2 storage, validated event
-   uploads, guest moderation, gallery sharing, individual downloads and expiry enforcement.
-5. **Accounts and release readiness.** Add Google sign-in separately from Gmail sending,
-   password recovery and scheduled cleanup. Verify production mail, session security,
-   mobile layouts and accessibility. Resolve the existing lint errors and run PRD release checks.
+- Private photo albums, moderated uploads, downloads, expiry and thank-you emails (G3–G4).
+- Verify password recovery, scheduled cleanup, mobile accessibility and production mail.
+  Resolve outstanding lint errors and run the PRD release checks.
 
 ## Milestone log
+
+### Wedding Photo Gallery backend foundation (G3 Phase 1)
+
+**In progress locally · REST endpoints & UI pending OpenAPI & Stitch designs · 2026-12-28**
+
+Implemented the independent server-side core for **Wedding Photo Gallery (`G3`)** without
+modifying Vendor Discovery (`F2`), Password Reset, or any live production routes:
+
+- **Model & indexes:** `src/modules/gallery/photo.model.ts` (`photos` collection with
+  `STAGED`/`PENDING`/`APPROVED`/`REJECTED`/`DELETING`, event ID as album ID, unique
+  `{ weddingId, uploadId }`, non-TTL `purgeAt`) and `scripts/photo-indexes.mjs` (applied to
+  `make_my_marriage_dev`).
+- **Validation & sanitization:** `src/modules/gallery/photo.schema.ts` and
+  `src/modules/gallery/image-processor.ts` (zero-dependency magic-byte validation for
+  JPEG/PNG/WebP, 10 MB & 40 MP caps, EXIF/GPS/XMP/COM/`eXIf`/`tEXt` metadata stripping,
+  dimension checks). Thumbnail resizing hook is isolated so `sharp` or Cloudflare Images can
+  be plugged in once approved.
+- **Storage adapter:** `src/server/integrations/r2/storage.ts` defining the private R2
+  interface with a **dev/test-only mock adapter** (hard-disabled when `NODE_ENV=production`
+  or `VERCEL=1`).
+- **Repository & service:** `src/modules/gallery/photo.repository.ts` and
+  `src/modules/gallery/photo.service.ts` enforcing wedding isolation, team direct publish vs
+  guest `PENDING` review, idempotent `uploadId` retries, atomic first-decision-wins
+  moderation, short-lived signed read/download URLs (`APPROVED`-only for guests), separate
+  `GALLERY` share links (revocation + expiry), immediate denial after `galleryEndAt` (no
+  deadline computed when wedding date is unknown), and cleanup that retains Atlas keys until
+  object deletion succeeds.
+
+Verified: `prettier --check .`, `eslint . --max-warnings=0` (0 errors, 0 warnings),
+`next typegen && tsc --noEmit`, gallery unit tests (`8/8`: `image-processor` + `photo.schema`),
+and MongoDB Atlas integration test (`tests/gallery.integration.mjs`, covering all 10 acceptance
+criteria including concurrent moderation, cross-wedding isolation, metadata stripping,
+revocation/expiry, invalid uploads, retries, and simulated storage delete outage).
+
+**Pending:** Original OpenAPI specification for REST endpoints, Stitch Photo Gallery UI
+screens, live Cloudflare R2 credentials/adapter + CORS, thumbnail resizing decision, browser
+tests, and Phase 2 (`G4`) thank-you distribution emails.
+
+### Vendor Discovery (F2)
+
+**Paused locally · 2026-12-28** *(Google Cloud billing verification under review)*
+
+Implemented the desktop, mobile and search states from the
+[Stitch project](https://stitch.google.com/projects/13048191472359341080).
+Verified team members can use quick picks or enter a service and locality.
+The server can request Places listings with optional contact details, ratings and
+directions. Empty results and provider failures retain the Google Maps fallback.
+
+Four unit tests passed with simulated responses and no live provider calls.
+Chromium verified the keyless flow, single form after navigation, Maps URL and
+layout at 1440px and 390px, plus signed-out redirection. Type checking, formatting,
+focused lint and the production build passed. Repository lint reports 12 existing errors.
+Live listings, the REST endpoint, coordinate search and deployment remain pending.
 
 ### Custom domain (`makemymarriag.me`), Resend DNS & Google Sign-In
 
