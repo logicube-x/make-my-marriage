@@ -5,7 +5,8 @@ import { cookieOptions, sessionName, sessionSeconds, startSession } from '@/serv
 import { validOrigin } from '@/server/security/origin';
 import { limitAttempts } from '@/server/security/auth-limits';
 
-type Operation = 'register' | 'login' | 'logout' | 'verify' | 'me' | 'csrf';
+type Operation =
+  'register' | 'login' | 'logout' | 'verify' | 'me' | 'csrf' | 'forgot-password' | 'reset-password';
 
 export async function signedInResponse(
   request: NextRequest,

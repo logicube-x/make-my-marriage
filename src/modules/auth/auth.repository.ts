@@ -55,6 +55,53 @@ export async function consumeVerification(digest: string) {
   return result.modifiedCount === 1;
 }
 
+export async function savePasswordReset(
+  emailKey: string,
+  passwordReset: { digest: string; expiresAt: Date },
+) {
+  await connectMongoDB();
+  const result = await User.updateOne(
+    { emailKey, verifiedAt: { $ne: null } },
+    { $set: { passwordReset } },
+    { runValidators: true },
+  );
+  return result.matchedCount === 1;
+}
+
+export async function consumePasswordReset(
+  digest: string,
+  passwordHash: string,
+  onReset: (userId: string, session: ClientSession) => Promise<void>,
+) {
+  const connection = await connectMongoDB();
+  const session = await connection.startSession();
+  let updated = false;
+  try {
+    await session.withTransaction(async () => {
+      updated = false;
+      const user = await User.findOneAndUpdate(
+        {
+          verifiedAt: { $ne: null },
+          'passwordReset.digest': digest,
+          'passwordReset.expiresAt': { $gt: new Date() },
+        },
+        {
+          $set: { passwordHash },
+          $unset: { passwordReset: 1 },
+          $inc: { sessionVersion: 1 },
+        },
+        { session, returnDocument: 'after' },
+      ).lean();
+      if (!user) return;
+      await onReset(user._id.toString(), session);
+      updated = true;
+    });
+  } finally {
+    await session.endSession();
+  }
+  return updated;
+}
+
 export async function credentialsFor(emailKey: string) {
   await connectMongoDB();
   return User.findOne({ emailKey }).select('+passwordHash').lean();

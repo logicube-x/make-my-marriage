@@ -53,11 +53,6 @@ export function AuthForm({ mode, initialState }: AuthFormProps) {
     setNotice('');
   }
 
-  function explainPreview(feature: string) {
-    setState('idle');
-    setNotice(`${feature} isn’t available yet. No information was sent.`);
-  }
-
   async function submitCredentials() {
     if (busy || !email.current || !password.current) return;
     setState('loading');
@@ -282,14 +277,12 @@ export function AuthForm({ mode, initialState }: AuthFormProps) {
               Password
             </label>
             {!signup && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => explainPreview('Password recovery')}
-                className="cursor-pointer text-label-md text-primary-container hover:underline max-sm:-my-2 max-sm:min-h-11 max-sm:text-secondary"
+              <Link
+                href="/forgot-password"
+                className="text-label-md text-primary-container hover:underline max-sm:-my-2 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:text-secondary"
               >
                 Forgot password?
-              </button>
+              </Link>
             )}
           </div>
           <div className="relative flex items-center">

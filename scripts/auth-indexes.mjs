@@ -10,6 +10,10 @@ try {
     { unique: true, partialFilterExpression: { 'verification.digest': { $type: 'string' } } },
   );
   await users.createIndex(
+    { 'passwordReset.digest': 1 },
+    { unique: true, partialFilterExpression: { 'passwordReset.digest': { $type: 'string' } } },
+  );
+  await users.createIndex(
     { googleSub: 1 },
     { unique: true, partialFilterExpression: { googleSub: { $type: 'string' } } },
   );

@@ -37,3 +37,25 @@ export function verificationSchema(body: Record<string, unknown>) {
     ? body.token
     : null;
 }
+
+export function forgotPasswordSchema(body: Record<string, unknown>) {
+  if (Object.keys(body).length !== 1 || typeof body.email !== 'string') return null;
+  const email = body.email.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(email)) return null;
+  return { email };
+}
+
+export function resetPasswordSchema(body: Record<string, unknown>) {
+  const keys = Object.keys(body);
+  if (keys.length !== 2 || !('token' in body) || !('password' in body)) return null;
+  const { token, password } = body;
+  if (
+    typeof token !== 'string' ||
+    !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+    typeof password !== 'string' ||
+    password.length < 8 ||
+    password.length > 256
+  )
+    return null;
+  return { token, password };
+}

@@ -1,17 +1,26 @@
 import 'server-only';
 import { randomInt } from 'node:crypto';
+import type { ClientSession } from 'mongoose';
 import {
+  consumePasswordReset,
   consumeVerification,
   createLocalAccount,
   credentialsFor,
   findIdentity,
   findOrLinkGoogleUser,
+  savePasswordReset,
   saveRegistration,
 } from '@/modules/auth/auth.repository';
+import {
+  passwordResetDelivery,
+  passwordResetOrigin,
+  sendPasswordReset,
+} from '@/server/integrations/resend/password-reset';
 import { sendVerification, verificationDelivery } from '@/server/integrations/resend/verification';
 import { digest, hashPassword, matchesPassword, token } from '@/server/security/credentials';
 
 export const verificationSeconds = 15 * 60;
+export const passwordResetSeconds = 15 * 60;
 
 export function localSignInEnabled() {
   return (
@@ -81,6 +90,33 @@ export async function register(
 
 export function verify(challenge: string, code: string) {
   return consumeVerification(digest(challenge + ':' + code));
+}
+
+export async function requestPasswordReset(
+  email: string,
+  requestOrigin: string,
+  reference: string,
+) {
+  const delivery = passwordResetDelivery();
+  const origin = passwordResetOrigin(requestOrigin);
+  const rawToken = token();
+  const saved = await savePasswordReset(email, {
+    digest: digest(rawToken),
+    expiresAt: new Date(Date.now() + passwordResetSeconds * 1000),
+  });
+  if (saved) {
+    await sendPasswordReset(email, `${origin}/reset-password#token=${rawToken}`, reference);
+  }
+  return { status: 'accepted', delivery } as const;
+}
+
+export async function resetPassword(
+  rawToken: string,
+  newPassword: string,
+  onReset: (userId: string, session: ClientSession) => Promise<void>,
+) {
+  const passwordHash = await hashPassword(newPassword);
+  return consumePasswordReset(digest(rawToken), passwordHash, onReset);
 }
 
 export async function authenticate(email: string, password: string) {

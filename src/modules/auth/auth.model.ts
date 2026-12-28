@@ -20,6 +20,7 @@ const userSchema = new Schema(
     localDraft: { type: localDraftSchema, select: false },
     verifiedAt: Date,
     verification: { type: verificationSchema, select: false },
+    passwordReset: { type: verificationSchema, select: false },
   },
   { timestamps: true, collection: 'users' },
 );
