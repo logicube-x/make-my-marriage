@@ -20,7 +20,7 @@ const navItems = [
   { icon: 'group', label: 'Guest Management', href: '/guests', active: false },
   { icon: 'mail', label: 'Invitations', href: '/invitations', active: false },
   { icon: 'language', label: 'Wedding Website', href: '/website', active: false },
-  { icon: 'photo_library', label: 'Photo Gallery', href: null, active: false },
+  { icon: 'photo_library', label: 'Photo Gallery', href: '/gallery', active: false },
   { icon: 'live_tv', label: 'Live Streaming', href: '/live-streaming', active: false },
   { icon: 'diversity_3', label: 'Team Members', href: '/team', active: false },
 ] as const;
@@ -263,32 +263,23 @@ export function EventsView({
           </div>
         </div>
         <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
-          {navItems.map((item) =>
-            item.href ? (
-              <Link
-                key={item.label}
-                href={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
-              >
-                {item.icon === 'live_tv' ? (
-                  <LiveStreamIcon />
-                ) : (
-                  <span aria-hidden="true" className="symbol text-[21px]">
-                    {item.icon}
-                  </span>
-                )}
-                {item.label}
-              </Link>
-            ) : (
-              <div key={item.label} className="flex items-center gap-2 rounded-lg p-2 text-outline">
+          {navItems.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low aria-[current=page]:bg-secondary-container aria-[current=page]:text-primary"
+            >
+              {item.icon === 'live_tv' ? (
+                <LiveStreamIcon />
+              ) : (
                 <span aria-hidden="true" className="symbol text-[21px]">
                   {item.icon}
                 </span>
-                {item.label}
-              </div>
-            ),
-          )}
+              )}
+              {item.label}
+            </Link>
+          ))}
           {showDayMode && <AdminDayModeLink />}
         </nav>
         <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">

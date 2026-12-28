@@ -20,7 +20,7 @@ const navItems = [
   { icon: 'group', label: 'Guest Management', href: '/guests' },
   { icon: 'mail', label: 'Invitations', href: '/invitations' },
   { icon: 'language', label: 'Wedding Website', href: '/website' },
-  { icon: 'photo_library', label: 'Photo Gallery', href: null },
+  { icon: 'photo_library', label: 'Photo Gallery', href: '/gallery' },
   { icon: 'live_tv', label: 'Live Streaming', href: '/live-streaming' },
   { icon: 'diversity_3', label: 'Team Members', href: '/team' },
 ] as const;
@@ -66,34 +66,22 @@ function WorkspaceSidebar({
         </div>
       </div>
       <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
-        {navItems.map((item) =>
-          item.href ? (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
-            >
-              {item.icon === 'live_tv' ? (
-                <LiveStreamIcon />
-              ) : (
-                <span aria-hidden="true" className="symbol text-[21px]">
-                  {item.icon}
-                </span>
-              )}
-              {item.label}
-            </Link>
-          ) : (
-            <div
-              key={item.label}
-              className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant/70"
-            >
+        {navItems.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
+          >
+            {item.icon === 'live_tv' ? (
+              <LiveStreamIcon />
+            ) : (
               <span aria-hidden="true" className="symbol text-[21px]">
                 {item.icon}
               </span>
-              {item.label}
-            </div>
-          ),
-        )}
+            )}
+            {item.label}
+          </Link>
+        ))}
         {showDayMode && (
           <Link
             href="/day"

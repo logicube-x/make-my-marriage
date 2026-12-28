@@ -1,4 +1,5 @@
 import 'server-only';
+import sharp from 'sharp';
 import {
   MAX_PHOTO_BYTES,
   MAX_PHOTO_DIMENSION,
@@ -372,4 +373,33 @@ export function validateAndSanitizeImage(
       strippedMetadata: sanitized.strippedMetadata,
     },
   };
+}
+
+/**
+ * Generate a stripped, auto-oriented 480px WebP thumbnail using sharp.
+ * Returns CORRUPT_IMAGE when the pixel stream cannot be decoded.
+ */
+export async function createThumbnailBuffer(
+  cleanBuffer: Buffer,
+): Promise<
+  | { ok: true; data: { thumbBuffer: Buffer; thumbMediaType: PhotoMediaType } }
+  | ImageValidationFailure
+> {
+  try {
+    const thumbBuffer = await sharp(cleanBuffer)
+      .rotate()
+      .resize({ width: 480, height: 480, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer();
+    return {
+      ok: true,
+      data: { thumbBuffer, thumbMediaType: 'image/webp' },
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'CORRUPT_IMAGE',
+      message: 'Could not decode image pixels. Upload a valid JPEG, PNG or WebP photo.',
+    };
+  }
 }

@@ -33,7 +33,7 @@ export type AlbumListData = {
   galleryEndAt: string | null;
   isExpired: boolean;
   expiringSoon: boolean;
-  storageMode: 'r2' | 'mock' | 'unconfigured';
+  storageMode: 's3' | 'mock' | 'unconfigured';
 };
 
 export type PhotoItem = {

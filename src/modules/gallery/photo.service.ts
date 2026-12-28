@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { findActiveEventById, findActiveEvents } from '@/modules/events/event.repository';
-import { validateAndSanitizeImage } from '@/modules/gallery/image-processor';
+import { createThumbnailBuffer, validateAndSanitizeImage } from '@/modules/gallery/image-processor';
 import {
   aggregateAlbumStats,
   deletePhotoRecord,
@@ -585,15 +585,28 @@ export async function completePhotoUpload(
     };
   }
 
-  // Write sanitized image and thumbnail to fresh server-only keys so staging URL reuse cannot overwrite published media.
+  const thumbResult = await createThumbnailBuffer(validated.data.cleanBuffer);
+  if (!thumbResult.ok) {
+    const deleted = await storage.deleteObject(photo.stagingKey);
+    if (deleted) await deletePhotoRecord(scope.weddingId, photo.id);
+    else await markPhotoDeletingAtomic(scope.weddingId, photo.id, new Date());
+    return {
+      ok: false,
+      status: 400,
+      code: thumbResult.code,
+      message: thumbResult.message,
+    };
+  }
+
+  // Write sanitized image and resized WebP thumbnail to fresh server-only keys.
   const ext = extForMediaType(validated.data.mediaType);
   const idPart = randomUUID();
   const imageKey = `img/${scope.weddingId}/${photo.eventId}/${idPart}.${ext}`;
-  const thumbKey = `thumb/${scope.weddingId}/${photo.eventId}/${idPart}.${extForMediaType(validated.data.thumbMediaType)}`;
+  const thumbKey = `thumb/${scope.weddingId}/${photo.eventId}/${idPart}.${extForMediaType(thumbResult.data.thumbMediaType)}`;
 
   await Promise.all([
     storage.putObjectBytes(imageKey, validated.data.cleanBuffer, validated.data.mediaType),
-    storage.putObjectBytes(thumbKey, validated.data.thumbBuffer, validated.data.thumbMediaType),
+    storage.putObjectBytes(thumbKey, thumbResult.data.thumbBuffer, thumbResult.data.thumbMediaType),
   ]);
 
   const stagingDeleted = await storage.deleteObject(photo.stagingKey);

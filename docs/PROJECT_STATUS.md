@@ -5,14 +5,17 @@
 **Active work · Wedding Photo Gallery (G3–G4) · Vendor Discovery (F2) paused · 2026-12-28**
 
 The custom domain (`https://makemymarriag.me`), Google sign-in and Resend domain verification
-are live. **Wedding Photo Gallery (`G3`) backend foundation** is now built and verified locally
-against MongoDB Atlas using a dev-only mock storage adapter while **Cloudflare R2 credentials**,
-the **original OpenAPI specification** (required before implementing REST endpoints), and
-**Stitch Photo Gallery screens** are pending. **Vendor Discovery (`F2`)** is preserved and
-**paused** while Google Cloud billing verification is under review.
+are live. **Wedding Photo Gallery (`G3` Phase 1 backend + UI)** is now built and verified
+locally against **both MongoDB Atlas and live private Backblaze B2 storage** (`eu-central-003`,
+bucket `make-my-marriage-photos-arsh`, `sharp` 480px WebP thumbnails, short-lived presigned
+`PUT`/`GET`, unsigned access denied with HTTP `401`). The **original OpenAPI specification**
+(required before implementing REST endpoints), Vercel `STORAGE_*` env vars, and **Phase 2
+(`G4`) thank-you distribution emails** remain pending. **Vendor Discovery (`F2`)** is preserved
+and **paused** while Google Cloud billing verification is under review.
 
 | Area | Verified so far | Still to verify |
 | --- | --- | --- |
+| Photo Gallery (G3 Phase 1) | `/gallery`, `/gallery/[eventId]`, `/gallery/moderation`, upload drawer, full-screen lightbox viewer (keys + swipe), share/expiry drawer, and signed-out guest `/gallery#token=...` view all pass unit (`8/8`), Atlas integration (`10/10` acceptance criteria), and Chromium E2E tests (`1440px` & `390px`). | Connect live Cloudflare R2 + resized thumbnails, implement `/api/v1/*` routes once OpenAPI spec is provided, and build Phase 2 (`G4`) thank-you distribution. |
 | Invitations (5.5.1–5.5.2) | At `/invitations`, filter household replies by function, check eligibility and preview general or personalised cards. | Multiple families can be previewed together. |
 | Resend (5.5.3, E1–E3) | Bulk campaigns chunk into batches of 50 with retries and campaign progress. Live 2-family Resend test delivered the primary Gmail invitation and marked the `+` alias `Failed` with retry ready. | Run a live reminder or schedule update test when ready. |
 | Reminders & updates (I5) | `REMINDER` emails include only unanswered functions from sent invitations and recheck live replies before dispatch. `UPDATE` emails require affected functions, preserve RSVPs, and enforce `ADMIN`-only live-day sends. | Test in browser against controlled test families. |
@@ -24,13 +27,15 @@ the **original OpenAPI specification** (required before implementing REST endpoi
 **Wedding Photo Gallery (`G3–G4`)**
 1. Provide the **original OpenAPI specification** file before implementing gallery REST routes
    (`/api/v1/albums`, `/api/v1/photos/*`, `GALLERY` `/api/v1/links`, and `THANKS` mail).
-2. Generate the 9 Photo Gallery screens in Stitch (desktop + mobile) and share them once ready.
-3. Configure **Cloudflare R2** (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-   `R2_BUCKET`, CORS for `https://makemymarriag.me` and `http://localhost:3000`) and decide on
-   resized thumbnail generation (`sharp` or Cloudflare Images).
-4. After Phase 1 (`G3`) is complete and verified end-to-end, implement Phase 2 (`G4`):
-   thank-you message publication, gallery distribution via Resend campaigns (with expiry date)
-   and delivery tracking.
+2. **Live Backblaze B2** verified locally (`eu-central-003`, private bucket
+   `make-my-marriage-photos-arsh`: server PUT/GET, presigned GET `200`, unsigned GET `401`,
+   presigned PUT `200`, delete cleanup). Before deploying live, add the same 5 `STORAGE_*`
+   env vars in Vercel, set Lifecycle to keep only the last version, and add CORS rules for
+   `https://makemymarriag.me` and `http://localhost:3000` when direct browser uploads are
+   enabled via REST.
+3. After approval, implement Phase 2 (`G4`): thank-you message publication (reusing
+   `Wedding.site.published.thankYou`), gallery distribution via Resend campaigns (including
+   gallery expiry date), and delivery tracking (no live emails sent without approval).
 
 **Paused · Vendor Discovery (`F2`)**
 - Preserved untouched in `src/modules/vendors/`, `src/app/vendors/`,
@@ -70,6 +75,65 @@ The homepage demo uses sample data.
   Resolve outstanding lint errors and run the PRD release checks.
 
 ## Milestone log
+
+### Wedding Photo Gallery live Backblaze B2 + Chromium verification (G3 Phase 1)
+
+**Verified locally with live private Backblaze B2 · 2026-12-28**
+
+Connected live **Backblaze B2** (`eu-central-003`, private bucket
+`make-my-marriage-photos-arsh`) using `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`,
+and `sharp` 480px WebP thumbnails, then ran end-to-end Chromium verification against Atlas and
+B2:
+
+- **Fixed live upload staging lookup** in `src/modules/gallery/gallery.actions.ts`
+  (`uploadTeamPhotoAction` and `uploadGuestPhotoAction` now read `stagingKey` from MongoDB
+  instead of parsing mock `/upload/` URLs).
+- **Fixed guest gallery race condition** in `src/modules/gallery/components/guest-gallery-view.tsx`
+  (added `tokenRef`, `requestIdRef`, and effect cancellation guard so React StrictMode
+  double-loads and fast album switches never pass an empty token or overwrite newer views).
+- **Verified:** live B2 smoke test (`PUT`/`GET`, presigned `GET` `200`, unsigned `GET` `401`,
+  presigned `PUT` `200`, delete cleanup) and full `tests/gallery.browser.mjs` E2E (`18.5s`):
+  real `800×600` JPEG with injected GPS EXIF uploaded to B2 (`3119B` GPS stripped, `392B`
+  `480×360` WebP thumbnail), rendered via signed URL in Chromium, mobile `390px` layout,
+  share link, isolated guest view/upload, moderation approve, revocation, and full Atlas +
+  B2 cleanup.
+
+### Wedding Photo Gallery UI & browser verification (G3 Phase 1C)
+
+**Verified locally with dev mock storage · 2026-12-28**
+
+Implemented the Photo Gallery routes and interactive UI informed by the 14 generated screens
+(`01`–`14`) in the [Stitch project](https://stitch.google.com/projects/13048191472359341080),
+wired to `photo.service.ts` via Server Components and Server Actions (`gallery.actions.ts` /
+`gallery.previews.ts`) while keeping `/api/v1/*` REST routes pending the original OpenAPI file:
+
+- **App Router pages:** `/gallery` (`GalleryDashboardView` for signed-in team; public
+  `GuestGalleryView` for `/gallery#token=...` with zero team data queried), `/gallery/[eventId]`
+  (`AlbumDetailView`), `/gallery/moderation` (`PhotoModerationView`), and `/gallery/loading.tsx`.
+- **Interactive components:** `GalleryShell`, `PhotoUploadDrawer` (drag-and-drop + mobile
+  upload, previews, progress, retry preserving `uploadId`, GPS-strip notice, guest pending
+  confirmation), `PhotoViewerModal` (`<dialog>` lightbox with arrow keys, Prev/Next, touch
+  swipe, download, team remove), and `GalleryShareDrawer` (retention policy, expiry warning,
+  create/copy/revoke gallery-only links with optional guest uploads).
+- **Navigation:** Enabled `Photo Gallery` links (`/gallery`) across all workspace views and
+  `workspace-preview.tsx` (leaving Vendor Discovery files untouched).
+- **Fixes from verification:** Prevented `PhotoUploadDrawer` from revoking earlier batch blob
+  URLs or clearing success state when `albums` updates after upload; switched `AlbumDetailView`
+  removal confirmation to native `<dialog open:flex>` and closed the lightbox before opening
+  it; preserved guest album pagination cursor and added album-switching loading skeletons;
+  fixed `exactOptionalPropertyTypes` and narrowed sidebar link branches.
+
+Verified: `prettier --check .`, `eslint . --max-warnings=0` (0 errors, 0 warnings),
+`tsc --noEmit`, gallery unit tests (`8/8`), Atlas integration test
+(`tests/gallery.integration.mjs`, all 10 acceptance criteria), Chromium E2E test
+(`tests/gallery.browser.mjs`, desktop `1440px` + mobile `390px`: upload, lightbox, share link,
+isolated guest view/upload, moderation approval, link revocation, zero overflow), and
+`next build` (56/56 routes).
+
+**Still pending:** Original OpenAPI specification for REST endpoints, live Cloudflare R2
+adapter + credentials + CORS (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`), resized
+thumbnail generation (`sharp` or Cloudflare Images), Phase 2 (`G4`) thank-you message & email
+distribution campaign, and production deployment (not deployed without approval).
 
 ### Wedding Photo Gallery backend foundation (G3 Phase 1)
 

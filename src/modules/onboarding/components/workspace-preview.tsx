@@ -259,6 +259,7 @@ export function WorkspacePreview({
             label === 'Guest Management' ||
             label === 'Invitations' ||
             label === 'Wedding Website' ||
+            label === 'Photo Gallery' ||
             label === 'Live Streaming' ||
             label === 'Team Members' ? (
               <Link
@@ -278,9 +279,11 @@ export function WorkspacePreview({
                               ? '/invitations'
                               : label === 'Wedding Website'
                                 ? '/website'
-                                : label === 'Live Streaming'
-                                  ? '/live-streaming'
-                                  : '/team'
+                                : label === 'Photo Gallery'
+                                  ? '/gallery'
+                                  : label === 'Live Streaming'
+                                    ? '/live-streaming'
+                                    : '/team'
                 }
                 className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
               >

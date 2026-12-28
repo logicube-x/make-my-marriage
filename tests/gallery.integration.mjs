@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { Types } from 'mongoose';
+import sharp from 'sharp';
 import { connectMongoDB } from '../src/server/mongodb.ts';
 import './register-hooks.mjs';
 
@@ -24,22 +25,20 @@ const {
 const { clearMockStorage, createMockStorage, setMockDeleteFailure } =
   await import('../src/server/integrations/r2/storage.ts');
 
-function sampleJpeg(marker = 'GPS-23.0225') {
-  const soi = Buffer.from([0xff, 0xd8]);
+async function sampleJpeg(marker = 'GPS-23.0225') {
+  const realJpeg = await sharp({
+    create: { width: 120, height: 80, channels: 3, background: { r: 22, g: 82, b: 68 } },
+  })
+    .jpeg({ quality: 80 })
+    .toBuffer();
+  // Inject a synthetic APP1 EXIF/GPS segment immediately after SOI so sanitization is verified end-to-end.
   const payload = Buffer.from(`Exif\0\0${marker}`, 'ascii');
   const app1 = Buffer.alloc(4 + payload.length);
   app1[0] = 0xff;
   app1[1] = 0xe1;
   app1.writeUInt16BE(2 + payload.length, 2);
   payload.copy(app1, 4);
-  const sof0 = Buffer.from([
-    0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x50, 0x00, 0x78, 0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00,
-    0x03, 0x11, 0x00,
-  ]);
-  const sos = Buffer.from([
-    0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x00, 0xff, 0xd9,
-  ]);
-  return Buffer.concat([soi, app1, sof0, sos]);
+  return Buffer.concat([realJpeg.subarray(0, 2), app1, realJpeg.subarray(2)]);
 }
 
 async function putStagedBytes(storage, putUrl, bytes, contentType) {
@@ -170,10 +169,10 @@ test('G3 photo gallery covers all 10 acceptance criteria: moderation, isolation,
     const stagingKey1 = await putStagedBytes(
       storage,
       prep1.data.putUrl,
-      sampleJpeg('GPS-ONE'),
+      await sampleJpeg('GPS-ONE'),
       'image/jpeg',
     );
-    await putStagedBytes(storage, prep2.data.putUrl, sampleJpeg('GPS-TWO'), 'image/jpeg');
+    await putStagedBytes(storage, prep2.data.putUrl, await sampleJpeg('GPS-TWO'), 'image/jpeg');
 
     const comp1 = await completePhotoUpload(guestUploader, prep1.data.id, storage);
     const comp2 = await completePhotoUpload(guestUploader, prep2.data.id, storage);
@@ -267,7 +266,7 @@ test('G3 photo gallery covers all 10 acceptance criteria: moderation, isolation,
       storage,
     );
     assert.ok(teamPrep.ok);
-    await putStagedBytes(storage, teamPrep.data.putUrl, sampleJpeg('TEAM-PIC'), 'image/jpeg');
+    await putStagedBytes(storage, teamPrep.data.putUrl, await sampleJpeg('TEAM-PIC'), 'image/jpeg');
     const teamComp = await completePhotoUpload(
       { scope: 'TEAM', account: adminA },
       teamPrep.data.id,
