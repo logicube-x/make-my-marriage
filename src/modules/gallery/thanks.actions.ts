@@ -63,6 +63,7 @@ export async function previewThanksAction(input: {
   subject: string;
   message: string;
   expiresAt?: string;
+  allowUpload?: boolean;
 }): Promise<ThanksServiceResult<ThanksPreviewData>> {
   const account = await requireAccount();
   if ('ok' in account) return account;
@@ -71,6 +72,7 @@ export async function previewThanksAction(input: {
     subject: input.subject,
     message: input.message,
     ...(input.expiresAt && { expiresAt: input.expiresAt }),
+    ...(input.allowUpload !== undefined && { allowUpload: input.allowUpload }),
   });
 }
 
@@ -81,6 +83,7 @@ export async function sendThanksCampaignAction(input: {
   subject: string;
   message: string;
   expiresAt: string;
+  allowUpload?: boolean;
 }): Promise<ThanksServiceResult<ThanksDispatchResult>> {
   const account = await requireAccount();
   if ('ok' in account) return account;
@@ -115,6 +118,7 @@ export async function retryFailedThanksAction(input: {
   message: string;
   expiresAt: string;
   galleryUrl?: string;
+  allowUpload?: boolean;
 }): Promise<ThanksServiceResult<ThanksDispatchResult>> {
   const account = await requireAccount();
   if ('ok' in account) return account;
@@ -123,6 +127,7 @@ export async function retryFailedThanksAction(input: {
     message: input.message,
     expiresAt: input.expiresAt,
     ...(input.galleryUrl && { galleryUrl: input.galleryUrl }),
+    ...(input.allowUpload !== undefined && { allowUpload: input.allowUpload }),
   });
   if (result.ok) revalidatePath('/gallery/thanks');
   return result;

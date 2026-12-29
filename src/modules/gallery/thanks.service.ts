@@ -199,6 +199,7 @@ function buildSelectionDigest(input: {
   subject: string;
   message: string;
   expiresAt: string;
+  allowUpload: boolean;
 }) {
   return digest(
     JSON.stringify({
@@ -208,6 +209,7 @@ function buildSelectionDigest(input: {
       subject: input.subject,
       message: input.message,
       expiresAt: input.expiresAt,
+      allowUpload: input.allowUpload,
     }),
   );
 }
@@ -425,6 +427,7 @@ export async function previewThanksCampaign(
 
   const albums = albumsRes.ok ? albumsRes.data.albums : [];
   const approvedAlbums = albums.filter((a) => a.approvedCount > 0);
+  const allowUpload = parsed.data.allowUpload === true;
   const campaignId = new Types.ObjectId().toString();
   const selectionDigest = buildSelectionDigest({
     weddingId: scope.weddingId,
@@ -432,6 +435,7 @@ export async function previewThanksCampaign(
     subject,
     message,
     expiresAt: cappedExpires,
+    allowUpload,
   });
 
   return {
@@ -449,6 +453,7 @@ export async function previewThanksCampaign(
       recipients,
       excluded,
       expiresAt: cappedExpires,
+      allowUpload,
     },
   };
 }
@@ -728,6 +733,7 @@ export async function sendThanksCampaign(
     subject: parsed.data.subject,
     message: parsed.data.message,
     expiresAt: parsed.data.expiresAt,
+    allowUpload: parsed.data.allowUpload,
   });
   if (expectedDigest !== parsed.data.selectionDigest) {
     return {
@@ -776,7 +782,7 @@ export async function sendThanksCampaign(
 
   const linkRes = await createGalleryLink(
     account,
-    { expiresAt: parsed.data.expiresAt, allowUpload: false },
+    { expiresAt: parsed.data.expiresAt, allowUpload: parsed.data.allowUpload },
     origin,
   );
   if (!linkRes.ok) return linkRes;
@@ -889,7 +895,13 @@ export async function retryFailedThanks(
   account: TeamAccount,
   sourceCampaignId: string,
   origin: string,
-  input: { subject: string; message: string; expiresAt: string; galleryUrl?: string },
+  input: {
+    subject: string;
+    message: string;
+    expiresAt: string;
+    galleryUrl?: string;
+    allowUpload?: boolean;
+  },
   options?: { senderOverride?: ThanksMailSenderFn },
 ): Promise<ThanksServiceResult<ThanksDispatchResult>> {
   const scope = await resolveScope(account);
@@ -932,12 +944,13 @@ export async function retryFailedThanks(
     };
   }
 
+  const allowUpload = input.allowUpload === true;
   let galleryUrl = input.galleryUrl?.trim() || '';
   let galleryExpiresAt: string | undefined;
   if (!galleryUrl) {
     const linkRes = await createGalleryLink(
       account,
-      { expiresAt: input.expiresAt, allowUpload: false },
+      { expiresAt: input.expiresAt, allowUpload },
       origin,
     );
     if (!linkRes.ok) return linkRes;
@@ -953,6 +966,7 @@ export async function retryFailedThanks(
     subject: input.subject,
     message: input.message,
     expiresAt: input.expiresAt,
+    allowUpload,
   });
 
   await queueCampaignBatches({

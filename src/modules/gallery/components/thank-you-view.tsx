@@ -57,6 +57,7 @@ export function ThankYouView({
   const [thankYouDraft, setThankYouDraft] = useState(initialData.thankYouMessage);
   const [subject, setSubject] = useState(`Thank you & wedding photos — ${initialData.weddingName}`);
   const [expiresOn, setExpiresOn] = useState(defaultExpiryDate(initialData.galleryEndAt));
+  const [allowUpload, setAllowUpload] = useState(true);
   const [selectionMode, setSelectionMode] = useState<'ALL' | 'CUSTOM'>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     () => new Set(initialData.households.filter((h) => h.eligible).map((h) => h.id)),
@@ -136,6 +137,7 @@ export function ThankYouView({
         subject,
         message: thankYouDraft,
         ...(expiresAt && { expiresAt }),
+        allowUpload,
       });
       if (!res.ok) {
         setError(res.message);
@@ -162,6 +164,7 @@ export function ThankYouView({
         subject: preview.subject,
         message: preview.message,
         expiresAt: preview.expiresAt,
+        allowUpload: preview.allowUpload,
       });
       if (!res.ok) {
         setError(res.message);
@@ -222,6 +225,7 @@ export function ThankYouView({
         subject,
         message: thankYouDraft,
         expiresAt,
+        allowUpload,
         ...(activeCampaignId === campaign.campaignId &&
           activeGalleryUrl && { galleryUrl: activeGalleryUrl }),
       });
@@ -458,6 +462,19 @@ export function ThankYouView({
             />
           </label>
         </div>
+
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2.5 text-body-sm text-on-surface">
+          <input
+            type="checkbox"
+            checked={allowUpload}
+            onChange={(e) => setAllowUpload(e.target.checked)}
+            className="size-4 accent-primary"
+          />
+          <span>
+            Allow guests to upload photos{' '}
+            <span className="text-on-surface-variant">(reviewed before publishing)</span>
+          </span>
+        </label>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Recipient selection">
           <button
@@ -725,6 +742,12 @@ export function ThankYouView({
                 <p className="mt-3 text-primary">
                   Albums ({preview.approvedPhotoCount} approved photos):{' '}
                   {preview.albumNames.join(', ') || 'None yet'}
+                </p>
+                <p className="mt-1 text-on-surface-variant">
+                  Guest uploads:{' '}
+                  <strong className="text-primary">
+                    {preview.allowUpload ? 'Allowed (reviewed before publishing)' : 'View only'}
+                  </strong>
                 </p>
                 {preview.galleryEndAt && (
                   <p className="mt-1 text-on-tertiary-fixed">

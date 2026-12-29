@@ -45,6 +45,7 @@ export type ThanksPreviewData = {
   recipients: { id: string; name: string; email: string }[];
   excluded: { id: string; name: string; reason: string }[];
   expiresAt: string;
+  allowUpload: boolean;
 };
 
 export type ThanksDispatchResult = {

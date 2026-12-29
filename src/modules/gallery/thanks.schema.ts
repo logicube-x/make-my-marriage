@@ -60,10 +60,11 @@ export function parseThanksPreview(value: unknown): ParseResult<{
   subject?: string;
   message?: string;
   expiresAt?: string;
+  allowUpload?: boolean;
 }> {
   if (
     !isPlainRecord(value) ||
-    !hasOnlyKeys(value, new Set(['householdIds', 'subject', 'message', 'expiresAt']))
+    !hasOnlyKeys(value, new Set(['householdIds', 'subject', 'message', 'expiresAt', 'allowUpload']))
   ) {
     return { success: false, error: 'Invalid preview request.' };
   }
@@ -98,6 +99,14 @@ export function parseThanksPreview(value: unknown): ParseResult<{
     expiresAt = value.expiresAt;
   }
 
+  let allowUpload: boolean | undefined;
+  if ('allowUpload' in value && value.allowUpload !== undefined) {
+    if (typeof value.allowUpload !== 'boolean') {
+      return { success: false, error: 'Invalid guest upload setting.' };
+    }
+    allowUpload = value.allowUpload;
+  }
+
   return {
     success: true,
     data: {
@@ -105,6 +114,7 @@ export function parseThanksPreview(value: unknown): ParseResult<{
       ...(subject !== undefined && { subject }),
       ...(message !== undefined && { message }),
       ...(expiresAt !== undefined && { expiresAt }),
+      ...(allowUpload !== undefined && { allowUpload }),
     },
   };
 }
@@ -116,12 +126,21 @@ export function parseThanksSend(value: unknown): ParseResult<{
   subject: string;
   message: string;
   expiresAt: string;
+  allowUpload: boolean;
 }> {
   if (
     !isPlainRecord(value) ||
     !hasOnlyKeys(
       value,
-      new Set(['campaignId', 'selectionDigest', 'householdIds', 'subject', 'message', 'expiresAt']),
+      new Set([
+        'campaignId',
+        'selectionDigest',
+        'householdIds',
+        'subject',
+        'message',
+        'expiresAt',
+        'allowUpload',
+      ]),
     )
   ) {
     return { success: false, error: 'Invalid campaign request.' };
@@ -151,6 +170,13 @@ export function parseThanksSend(value: unknown): ParseResult<{
   if (!validIsoDateTime(value.expiresAt)) {
     return { success: false, error: 'Choose a valid gallery link expiry date.' };
   }
+  if (
+    'allowUpload' in value &&
+    value.allowUpload !== undefined &&
+    typeof value.allowUpload !== 'boolean'
+  ) {
+    return { success: false, error: 'Invalid guest upload setting.' };
+  }
   return {
     success: true,
     data: {
@@ -160,6 +186,7 @@ export function parseThanksSend(value: unknown): ParseResult<{
       subject,
       message,
       expiresAt: value.expiresAt,
+      allowUpload: value.allowUpload === true,
     },
   };
 }
