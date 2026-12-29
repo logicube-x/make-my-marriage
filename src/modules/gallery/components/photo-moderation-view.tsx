@@ -188,22 +188,30 @@ export function PhotoModerationView({
           </p>
         </section>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="columns-1 gap-4 sm:columns-2 lg:columns-3">
           {photos.map((photo) => {
             const busy = busyId === photo.id;
+            const hasDimensions = Boolean(photo.width && photo.height);
             return (
               <li
                 key={photo.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-ambient"
+                className="mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-ambient"
               >
-                <div className="aspect-[4/3] w-full bg-surface-container-low">
+                <div
+                  className={`relative w-full overflow-hidden bg-surface-container-low ${
+                    hasDimensions ? '' : 'aspect-[4/3]'
+                  }`}
+                  style={
+                    hasDimensions ? { aspectRatio: `${photo.width} / ${photo.height}` } : undefined
+                  }
+                >
                   {photo.thumbUrl || photo.displayUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={photo.thumbUrl ?? photo.displayUrl}
                       alt={`${photo.eventName ?? 'Wedding'} submission`}
                       loading="lazy"
-                      className="h-full w-full object-cover"
+                      className="block h-full w-full object-cover"
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center text-body-sm text-outline">
@@ -211,7 +219,7 @@ export function PhotoModerationView({
                     </div>
                   )}
                 </div>
-                <div className="flex flex-1 flex-col gap-3 p-4">
+                <div className="flex flex-col gap-3 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-full bg-primary-fixed/40 px-2.5 py-0.5 text-label-sm text-primary">
                       {photo.eventName ?? 'Album'}
@@ -225,7 +233,7 @@ export function PhotoModerationView({
                     {photo.bytes ? ` · ${(photo.bytes / 1024).toFixed(0)} KB` : ''}
                   </p>
                   {status === 'PENDING' && (
-                    <div className="mt-auto flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       <button
                         type="button"
                         disabled={busy}
