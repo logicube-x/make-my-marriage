@@ -76,6 +76,26 @@ The homepage demo uses sample data.
 
 ## Milestone log
 
+### Scheduled photo cleanup cron (G3 storage retention)
+
+**Built & verified locally · awaiting Vercel `CRON_SECRET` · 2026-12-30**
+
+Implemented daily bounded cleanup for expired Backblaze B2 objects via Vercel Cron:
+
+- **Job:** `src/jobs/photo-cleanup.ts` reuses `cleanupExpiredPhotos()` (`photo.service.ts`) in
+  bounded batches of 50 (up to 4 batches / 20s per run), deleting `24h` abandoned uploads,
+  `7d` rejected guest photos, manually removed photos, and `6m` expired wedding galleries
+  while retaining Atlas keys if object deletion fails.
+- **Auth & route:** `src/server/security/cron-auth.ts` (SHA-256 + `timingSafeEqual`, fails
+  closed if `CRON_SECRET` is unset or under 16 chars) and
+  `src/app/api/internal/cron/photos/route.ts` (`Cache-Control: private, no-store`, safe count
+  logging only).
+- **Schedule:** `vercel.json` runs daily at `03:00 UTC` (`08:30 IST`, free on Vercel Hobby).
+- **Verified:** `prettier`, `eslint --max-warnings=0`, `tsc --noEmit`, `tests/photo-cleanup.test.mjs`
+  (`3/3`), and `next build`.
+- **Required on Vercel:** Add `CRON_SECRET` (random 32+ char string) under Production
+  Environment Variables before deploying.
+
 ### Wedding Photo Gallery Phase 2 — Thank-You & Gallery Distribution (G4)
 
 **Verified locally & with live Resend delivery · 2026-12-29**

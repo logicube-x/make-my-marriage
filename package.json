@@ -22,6 +22,7 @@
     "test:gallery:integration": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/gallery.integration.mjs",
     "test:thanks": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/gallery/thanks.schema.test.mjs",
     "test:thanks:integration": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/thanks.integration.mjs",
+    "test:cron": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/photo-cleanup.test.mjs",
     "test:mail": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/modules/mail/preview.test.mjs tests/mail.integration.mjs tests/gmail-connection.test.mjs",
     "test:mail:campaigns": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mail-campaigns.integration.mjs",
     "test:mail:i5": "NODE_ENV=development node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mail-i5.integration.mjs",
