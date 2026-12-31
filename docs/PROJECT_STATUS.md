@@ -4,7 +4,7 @@
 
 **Active work · V2 Digital Invitation Designer · 2026-12-31**
 
-The Stitch-based designer is implemented locally at `/invitations/designer`. Drafts, publishing,
+The Stitch-based designer is live at `/invitations/designer`. Drafts, publishing,
 household previews, exports and guest RSVP passed local browser testing. Live photo testing is pending.
 The custom domain, Google sign-in and Resend are live. Gallery storage was tested with private
 Backblaze B2 and thank-you delivery was verified via Resend. Vendor Discovery remains paused.
@@ -22,7 +22,7 @@ Backblaze B2 and thank-you delivery was verified via Resend. Vendor Discovery re
 
 **Digital Invitation Designer**
 1. Verify a live approved gallery photo in the editor, both export formats and the private guest view.
-2. Check the fallback after photo expiry and verify the deployed designer after release.
+2. Check the fallback after photo expiry and verify signed-in editing on the custom domain.
 
 **Gallery follow-up (`G3–G4`)**
 1. Provide the **original OpenAPI specification** file before implementing gallery REST routes
@@ -90,7 +90,10 @@ Resolve outstanding lint errors and run the PRD release checks.
 
 ### Digital Invitation Designer — editor, exports and guest invitation
 
-**Approved for release · 2026-12-31**
+**Deployed · 2026-12-31**
+
+Vercel reported success for [0c42926](https://github.com/logicube-x/make-my-marriage/commit/0c4292617c94e2955eafdec2943aff3a773f42f2).
+Chromium confirmed that signed-out visitors to the designer on `makemymarriag.me` reach login.
 
 The owner confirmed local editing and publishing. The test gallery had no approved photos.
 
@@ -106,8 +109,8 @@ named and general previews, PNG width, multi-page PDF, stale writes, publishing,
 isolation and an actual test RSVP. A second synthetic wedding could not preview the first
 wedding's household. Review addressed blank lines, render memory and edits during saves.
 Formatting, focused lint, typecheck and production build passed. Repository lint still reports
-14 existing React hook errors. Live gallery photos, the full regression suite and production
-verification remain pending.
+14 existing React hook errors. Live gallery photos, the full regression suite and signed-in
+production verification remain pending.
 
 ### Scheduled photo cleanup cron (G3 storage retention)
 
