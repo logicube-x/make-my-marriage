@@ -57,6 +57,7 @@
     "mongoose": "9.13.6",
     "next": "16.5.3",
     "nodemailer": "^11.4.0",
+    "pdf-lib": "1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",

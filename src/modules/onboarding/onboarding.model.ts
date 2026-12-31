@@ -1,5 +1,6 @@
 import 'server-only';
 import mongoose, { Schema, model, type Model, type InferSchemaType } from 'mongoose';
+import { invitationDesignSchema } from '@/modules/invitation-design/design.model';
 import { creators, traditions, zones } from '@/modules/onboarding/onboarding.types';
 
 const selectionSchema = new Schema(
@@ -66,6 +67,7 @@ const weddingSchema = new Schema(
       default: 'DRAFT',
     },
     teamRev: { type: Number, required: true, default: 0, min: 0, validate: Number.isSafeInteger },
+    invitationDesign: invitationDesignSchema,
     site: {
       type: new Schema(
         {

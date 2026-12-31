@@ -751,6 +751,25 @@ export async function reviewPhoto(
   return { ok: true, data: toPhotoItem(updated) };
 }
 
+// Invitation artwork must never include a moderation-only image, even in a team preview.
+export async function approvedInvitationPhoto(actor: PhotoActor, photoId: string) {
+  const scope = await resolveActorScope(actor);
+  if (!scope.ok || scope.isExpired || !validPhotoObjectId(photoId)) return null;
+  const photo = await findPhotoById(scope.weddingId, photoId);
+  if (
+    !photo?.thumbKey ||
+    photo.status !== 'APPROVED' ||
+    (scope.scopedEventId && scope.scopedEventId !== photo.eventId)
+  )
+    return null;
+  // The editor and exported canvas can use this small private thumbnail without public CORS.
+  const storage = getPhotoStorage();
+  if (!storage) return null;
+  const bytes = await storage.getObjectBytes(photo.thumbKey, MAX_PHOTO_BYTES);
+  const type = photo.thumbKey.endsWith('.webp') ? 'image/webp' : photo.mediaType;
+  return bytes && type ? 'data:' + type + ';base64,' + bytes.toString('base64') : null;
+}
+
 export async function getPhotoSignedUrl(
   actor: PhotoActor,
   photoId: string,

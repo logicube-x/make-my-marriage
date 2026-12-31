@@ -2,20 +2,16 @@
 
 ## Current status
 
-**Active work · Wedding Photo Gallery (G3–G4) · Vendor Discovery (F2) paused · 2026-12-28**
+**Active work · V2 Digital Invitation Designer · 2026-12-31**
 
-The custom domain (`https://makemymarriag.me`), Google sign-in and Resend domain verification
-are live. **Wedding Photo Gallery (`G3` Phase 1 backend + UI)** is now built and verified
-locally against **both MongoDB Atlas and live private Backblaze B2 storage** (`eu-central-003`,
-bucket `make-my-marriage-photos-arsh`, `sharp` 480px WebP thumbnails, short-lived presigned
-`PUT`/`GET`, unsigned access denied with HTTP `401`). The **original OpenAPI specification**
-(required before implementing REST endpoints), Vercel `STORAGE_*` env vars, and **Phase 2
-(`G4`) thank-you distribution emails** remain pending. **Vendor Discovery (`F2`)** is preserved
-and **paused** while Google Cloud billing verification is under review.
+The Stitch-based designer is implemented locally at `/invitations/designer`. Drafts, publishing,
+household previews, exports and guest RSVP passed local browser testing. Live photo testing is pending.
+The custom domain, Google sign-in and Resend are live. Gallery storage was tested with private
+Backblaze B2 and thank-you delivery was verified via Resend. Vendor Discovery remains paused.
 
 | Area | Verified so far | Still to verify |
 | --- | --- | --- |
-| Photo Gallery (G3 Phase 1) | `/gallery`, `/gallery/[eventId]`, `/gallery/moderation`, upload drawer, full-screen lightbox viewer (keys + swipe), share/expiry drawer, and signed-out guest `/gallery#token=...` view all pass unit (`8/8`), Atlas integration (`10/10` acceptance criteria), and Chromium E2E tests (`1440px` & `390px`). | Connect live Cloudflare R2 + resized thumbnails, implement `/api/v1/*` routes once OpenAPI spec is provided, and build Phase 2 (`G4`) thank-you distribution. |
+| Photo Gallery (G3 Phase 1) | `/gallery`, `/gallery/[eventId]`, `/gallery/moderation`, upload drawer, full-screen lightbox viewer (keys + swipe), share/expiry drawer, and signed-out guest `/gallery#token=...` view all pass unit (`8/8`), Atlas integration (`10/10` acceptance criteria), and Chromium E2E tests (`1440px` & `390px`). | Confirm production storage and cleanup configuration. REST routes await the original OpenAPI specification. |
 | Invitations (5.5.1–5.5.2) | At `/invitations`, filter household replies by function, check eligibility and preview general or personalised cards. | Multiple families can be previewed together. |
 | Resend (5.5.3, E1–E3) | Bulk campaigns chunk into batches of 50 with retries and campaign progress. Live 2-family Resend test delivered the primary Gmail invitation and marked the `+` alias `Failed` with retry ready. | Run a live reminder or schedule update test when ready. |
 | Reminders & updates (I5) | `REMINDER` emails include only unanswered functions from sent invitations and recheck live replies before dispatch. `UPDATE` emails require affected functions, preserve RSVPs, and enforce `ADMIN`-only live-day sends. | Test in browser against controlled test families. |
@@ -24,7 +20,11 @@ and **paused** while Google Cloud billing verification is under review.
 
 ### Next steps for the current milestone
 
-**Wedding Photo Gallery (`G3–G4`)**
+**Digital Invitation Designer**
+1. Verify a live approved gallery photo in the editor, both export formats and the private guest view.
+2. Check the fallback after photo expiry and verify the deployed designer after release.
+
+**Gallery follow-up (`G3–G4`)**
 1. Provide the **original OpenAPI specification** file before implementing gallery REST routes
    (`/api/v1/albums`, `/api/v1/photos/*`, `GALLERY` `/api/v1/links`, and `THANKS` mail).
 2. **Live Backblaze B2** verified locally (`eu-central-003`, private bucket
@@ -33,9 +33,7 @@ and **paused** while Google Cloud billing verification is under review.
    env vars in Vercel, set Lifecycle to keep only the last version, and add CORS rules for
    `https://makemymarriag.me` and `http://localhost:3000` when direct browser uploads are
    enabled via REST.
-3. After approval, implement Phase 2 (`G4`): thank-you message publication (reusing
-   `Wedding.site.published.thankYou`), gallery distribution via Resend campaigns (including
-   gallery expiry date), and delivery tracking (no live emails sent without approval).
+3. Confirm Vercel `CRON_SECRET` and verify scheduled cleanup in production.
 
 **Paused · Vendor Discovery (`F2`)**
 - Preserved untouched in `src/modules/vendors/`, `src/app/vendors/`,
@@ -68,13 +66,48 @@ verification. Production always requires email verification.
 
 The homepage demo uses sample data.
 
-### Proposed roadmap after Vendor Discovery
+### Selected V2 roadmap
 
-- Private photo albums, moderated uploads, downloads, expiry and thank-you emails (G3–G4).
-- Verify password recovery, scheduled cleanup, mobile accessibility and production mail.
-  Resolve outstanding lint errors and run the PRD release checks.
+The owner selected four features. The sequence and first versions below are proposals.
+The original V1 requirements still apply to the current release.
+
+1. **Digital wedding invitation designer.** Start with a few editable templates.
+   Preview a household's invitation on mobile and reuse its existing private RSVP flow.
+2. **WhatsApp invitation sharing.** Let the organiser preview a personalised message
+   and share one household's private invitation at a time. Keep email available.
+3. **QR code wedding check-in.** Let authorised staff scan a separate check-in code,
+   confirm the number arriving and handle repeat scans and manual entry per event.
+   Keep actual attendance separate from RSVP counts.
+4. **Vendor management.** Start with manual vendor records, contacts, quotes and event
+   assignments. Google Places discovery remains paused and can be connected later.
+
+### Release checks
+
+Verify password recovery, scheduled cleanup, mobile accessibility and production mail.
+Resolve outstanding lint errors and run the PRD release checks.
 
 ## Milestone log
+
+### Digital Invitation Designer — editor, exports and guest invitation
+
+**Approved for release · 2026-12-31**
+
+The owner confirmed local editing and publishing. The test gallery had no approved photos.
+
+Integrated the [Stitch designs](https://stitch.google.com/projects/13048191472359341080).
+Open Invitations → Design invitation to edit Royal Rajwada, Garden Bloom or Modern Minimal.
+Each wedding has one team draft and one published snapshot. Publishing changes existing private
+guest invitations without sending mail. Previews use household greetings and invited functions.
+PNG downloads the selected page. PDF downloads all pages. Optional photos use approved private
+gallery thumbnails.
+
+Three unit tests passed. Local Chromium checks at 1440px and 390px covered draft persistence,
+named and general previews, PNG width, multi-page PDF, stale writes, publishing, private draft
+isolation and an actual test RSVP. A second synthetic wedding could not preview the first
+wedding's household. Review addressed blank lines, render memory and edits during saves.
+Formatting, focused lint, typecheck and production build passed. Repository lint still reports
+14 existing React hook errors. Live gallery photos, the full regression suite and production
+verification remain pending.
 
 ### Scheduled photo cleanup cron (G3 storage retention)
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { guestCardAction } from '@/modules/invitation-design/design.actions';
+import { CardView } from '@/modules/invitation-design/components/card-view';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatEventDate, formatEventTime, shortZoneLabel } from '@/modules/events/event-time';
 import type {
@@ -42,6 +44,8 @@ const statusBadges: Record<RsvpAnswer, { label: string; className: string }> = {
 export function GuestInviteView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [designerCard, setDesignerCard] =
+    useState<Awaited<ReturnType<typeof guestCardAction>>>(null);
   const [invitation, setInvitation] = useState<GuestInvitationData | null>(null);
   const [site, setSite] = useState<GuestSiteData | null>(null);
   const [stream, setStream] = useState<GuestStreamData | null>(null);
@@ -52,8 +56,9 @@ export function GuestInviteView() {
   );
 
   const loadInvitation = useCallback(async () => {
-    const [response, siteRes, streamRes] = await Promise.all([
+    const [response, customCard, siteRes, streamRes] = await Promise.all([
       fetch('/api/v1/guest/invitation', { cache: 'no-store' }),
+      guestCardAction().catch(() => null),
       fetch('/api/v1/guest/site', { cache: 'no-store' }).catch(() => null),
       fetch('/api/v1/guest/stream', { cache: 'no-store' }).catch(() => null),
     ]);
@@ -70,6 +75,7 @@ export function GuestInviteView() {
       setStream(null);
       return;
     }
+    setDesignerCard(customCard);
     setInvitation(payload.data);
     if (siteRes?.ok) {
       const siteJson = (await siteRes.json().catch(() => ({}))) as { data?: GuestSiteData };
@@ -302,24 +308,31 @@ export function GuestInviteView() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-surface p-5 sm:p-8">
-      <header
-        className={`rounded-2xl p-6 shadow-sm sm:p-8 ${themeStyle.headerClass} ${templateStyle.alignClass} ${
-          published?.templateKey === 'royal' ? `border-2 ${themeStyle.frameClass}` : ''
-        }`}
-      >
-        <p className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}>
-          Wedding Invitation
-        </p>
-        <h1 className="mt-2 font-display text-headline-lg">{coupleNames || 'Join us'}</h1>
-        {invitation.weddingDate && (
-          <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
-            {formatEventDate(invitation.weddingDate)}
+      {designerCard ? (
+        <header>
+          <h1 className="sr-only">{coupleNames || 'Wedding invitation'}</h1>
+          <CardView {...designerCard} />
+        </header>
+      ) : (
+        <header
+          className={`rounded-2xl p-6 shadow-sm sm:p-8 ${themeStyle.headerClass} ${templateStyle.alignClass} ${
+            published?.templateKey === 'royal' ? `border-2 ${themeStyle.frameClass}` : ''
+          }`}
+        >
+          <p className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}>
+            Wedding Invitation
           </p>
-        )}
-        <p className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}>
-          {introText}
-        </p>
-      </header>
+          <h1 className="mt-2 font-display text-headline-lg">{coupleNames || 'Join us'}</h1>
+          {invitation.weddingDate && (
+            <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
+              {formatEventDate(invitation.weddingDate)}
+            </p>
+          )}
+          <p className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}>
+            {introText}
+          </p>
+        </header>
+      )}
 
       {stream?.enabled && (
         <section
@@ -347,6 +360,9 @@ export function GuestInviteView() {
       )}
 
       <section aria-label="Your invited functions" className="space-y-4">
+        {designerCard && (
+          <h2 className="font-display text-3xl text-primary">Kindly respond for your family</h2>
+        )}
         {invitation.events.map((ev) => {
           const badge = statusBadges[ev.answer];
           const busy = busyEventId === ev.eventId;
