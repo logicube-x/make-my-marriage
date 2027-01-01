@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ShareLinkActions } from '@/components/share-link-actions';
 import {
   createGalleryLinkAction,
   revokeGalleryLinkAction,
@@ -39,7 +40,6 @@ export function GalleryShareDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [createdUrl, setCreatedUrl] = useState('');
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -51,7 +51,6 @@ export function GalleryShareDrawer({
       setAllowUpload(false);
       setError('');
       setCreatedUrl('');
-      setCopied(false);
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
       dialog.close();
@@ -104,15 +103,6 @@ export function GalleryShareDrawer({
       setError('Could not revoke link.');
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(createdUrl);
-      setCopied(true);
-    } catch {
-      setCopied(false);
     }
   }
 
@@ -195,22 +185,24 @@ export function GalleryShareDrawer({
               onFocus={(e) => e.currentTarget.select()}
               className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 text-body-sm"
             />
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={copyLink}
-                className="min-h-10 cursor-pointer rounded-xl bg-primary-container px-4 text-label-lg text-white hover:bg-primary"
-              >
-                {copied ? 'Copied!' : 'Copy link'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCreatedUrl('')}
-                className="min-h-10 cursor-pointer rounded-xl border border-outline-variant px-4 text-label-lg text-primary hover:bg-surface-container-low"
-              >
-                Create another
-              </button>
-            </div>
+            <ShareLinkActions
+              url={createdUrl}
+              whatsAppMessage="Here is our private wedding photo gallery link — browse and download our celebration memories:"
+              qrTitle="Wedding Photo Gallery"
+              qrSubtitle={
+                allowUpload
+                  ? 'Scan to view approved albums and share your favourite candid photos.'
+                  : 'Scan to browse and download approved wedding photos.'
+              }
+              filenamePrefix="wedding-gallery"
+            />
+            <button
+              type="button"
+              onClick={() => setCreatedUrl('')}
+              className="min-h-10 cursor-pointer rounded-xl border border-outline-variant px-4 text-label-lg text-primary hover:bg-surface-container-low"
+            >
+              Create another
+            </button>
           </section>
         ) : (
           <form

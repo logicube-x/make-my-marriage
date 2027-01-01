@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AdminDayModeLink } from '@/components/admin-day-mode-link';
 import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { useEffect, useRef, useState } from 'react';
+import { ShareLinkActions } from '@/components/share-link-actions';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { teamCsrfToken } from '@/modules/events/components/event-drawer';
 import type { StreamAdminData, StreamLinkMeta } from '@/modules/site/site.types';
@@ -24,28 +25,16 @@ const navItems = [
 
 function StreamLinkDialog({ watchUrl, onClose }: { watchUrl: string | null; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (watchUrl) {
-      setCopied(false);
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
       dialog.close();
     }
   }, [watchUrl]);
-
-  async function copy() {
-    if (!watchUrl) return;
-    try {
-      await navigator.clipboard.writeText(watchUrl);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <dialog
@@ -55,7 +44,7 @@ function StreamLinkDialog({ watchUrl, onClose }: { watchUrl: string | null; onCl
       onClose={() => {
         if (watchUrl) onClose();
       }}
-      className="fixed inset-0 m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-outline-variant bg-white p-6 text-on-surface shadow-dashboard backdrop:bg-primary/40"
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-outline-variant bg-white p-6 text-on-surface shadow-dashboard backdrop:bg-primary/40"
     >
       <h2 id="stream-link-dialog-title" className="font-display text-headline-md text-primary">
         Stream-only guest link
@@ -71,21 +60,25 @@ function StreamLinkDialog({ watchUrl, onClose }: { watchUrl: string | null; onCl
         onFocus={(e) => e.currentTarget.select()}
         className="mt-4 min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-body-sm"
       />
-      <div className="mt-5 flex flex-wrap justify-end gap-3">
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="min-h-10 cursor-pointer rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white hover:bg-primary"
-        >
-          {copied ? 'Copied!' : 'Copy link'}
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-10 cursor-pointer rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low"
-        >
-          Done
-        </button>
+      <div className="mt-5 space-y-4">
+        {watchUrl && (
+          <ShareLinkActions
+            url={watchUrl}
+            whatsAppMessage="Watch our wedding live! Open this private stream link:"
+            qrTitle="Watch Wedding Live"
+            qrSubtitle="Scan with your phone camera to join the live wedding stream."
+            filenamePrefix="wedding-livestream"
+          />
+        )}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-10 cursor-pointer rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low"
+          >
+            Done
+          </button>
+        </div>
       </div>
     </dialog>
   );

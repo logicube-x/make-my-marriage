@@ -13,6 +13,14 @@ export type SiteSnapshot = {
   };
   intro?: string;
   thankYou?: string;
+  heroKey?: string;
+};
+
+export type SiteHeroOption = {
+  photoId: string;
+  eventName: string;
+  imageKey: string;
+  thumbUrl: string;
 };
 
 export type SiteAdminData = {
@@ -27,12 +35,15 @@ export type SiteAdminData = {
     groomName?: string;
   };
   weddingDate: string | null;
+  draftHeroUrl?: string | null;
+  publishedHeroUrl?: string | null;
 };
 
 export type GuestSiteData = {
   slug: string | null;
   published: SiteSnapshot;
   publishedAt: string;
+  heroUrl?: string | null;
 };
 
 export type StreamLinkMeta = {

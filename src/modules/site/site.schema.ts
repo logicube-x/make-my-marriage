@@ -18,7 +18,9 @@ const allowedYouTubeHosts = new Set([
 const controlChars = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 
 const sitePutKeys = new Set(['rev', 'slug', 'draft']);
-const draftKeys = new Set(['templateKey', 'theme', 'couple', 'intro', 'thankYou']);
+const draftKeys = new Set(['templateKey', 'theme', 'couple', 'intro', 'thankYou', 'heroKey']);
+const heroKeyPattern =
+  /^(?:img|thumb)\/[a-f0-9]{24}\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/;
 const coupleKeys = new Set(['brideName', 'groomName']);
 const streamPutKeys = new Set(['url', 'youtubeId', 'enabled']);
 const streamLinkCreateKeys = new Set(['kind', 'expiresAt', 'expiresInDays']);
@@ -161,6 +163,24 @@ export function sitePutSchema(
     };
   }
 
+  let heroKey: string | undefined;
+  if (draftObj.heroKey !== undefined && draftObj.heroKey !== null) {
+    if (typeof draftObj.heroKey !== 'string') {
+      return { ok: false, message: 'Hero photo selection is invalid.', fields: ['draft.heroKey'] };
+    }
+    const trimmedKey = draftObj.heroKey.trim();
+    if (trimmedKey) {
+      if (!heroKeyPattern.test(trimmedKey)) {
+        return {
+          ok: false,
+          message: 'Hero photo selection is invalid.',
+          fields: ['draft.heroKey'],
+        };
+      }
+      heroKey = trimmedKey;
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -175,6 +195,7 @@ export function sitePutSchema(
         },
         ...(intro.value && { intro: intro.value }),
         ...(thankYou.value && { thankYou: thankYou.value }),
+        ...(heroKey && { heroKey }),
       },
     },
   };

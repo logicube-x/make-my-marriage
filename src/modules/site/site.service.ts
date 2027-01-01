@@ -1,5 +1,9 @@
 import 'server-only';
+import { Photo } from '@/modules/gallery/photo.model';
+import { MAX_PHOTO_BYTES, READ_URL_TTL_SECONDS } from '@/modules/gallery/photo.types';
+import { findActiveEvents } from '@/modules/events/event.repository';
 import { readWedding } from '@/modules/onboarding/onboarding.repository';
+import { getPhotoStorage, photoStorageMode } from '@/server/integrations/r2/storage';
 import {
   insertStreamGrant,
   listStreamGrantsMeta,
@@ -19,6 +23,7 @@ import type {
   GuestSiteData,
   GuestStreamData,
   SiteAdminData,
+  SiteHeroOption,
   SiteServiceResult,
   SiteSnapshot,
   StreamAdminData,
@@ -37,6 +42,7 @@ function mapSnapshot(
         couple?: { brideName?: string | null; groomName?: string | null } | null;
         intro?: string | null;
         thankYou?: string | null;
+        heroKey?: string | null;
       }
     | null
     | undefined,
@@ -51,6 +57,7 @@ function mapSnapshot(
     },
     ...(raw.intro && { intro: raw.intro }),
     ...(raw.thankYou && { thankYou: raw.thankYou }),
+    ...(raw.heroKey && { heroKey: raw.heroKey }),
   };
 }
 
@@ -62,8 +69,102 @@ function snapshotsEqual(a: SiteSnapshot | null, b: SiteSnapshot | null): boolean
     (a.couple.brideName ?? '') === (b.couple.brideName ?? '') &&
     (a.couple.groomName ?? '') === (b.couple.groomName ?? '') &&
     (a.intro ?? '') === (b.intro ?? '') &&
-    (a.thankYou ?? '') === (b.thankYou ?? '')
+    (a.thankYou ?? '') === (b.thankYou ?? '') &&
+    (a.heroKey ?? '') === (b.heroKey ?? '')
   );
+}
+
+async function resolveHeroUrl(
+  weddingId: string,
+  heroKey: string | undefined,
+): Promise<string | null> {
+  if (
+    !heroKey ||
+    (!heroKey.startsWith(`img/${weddingId}/`) && !heroKey.startsWith(`thumb/${weddingId}/`))
+  ) {
+    return null;
+  }
+  const mode = photoStorageMode();
+  if (mode === 'unconfigured') return null;
+  const storage = getPhotoStorage();
+  if (!storage) return null;
+  try {
+    if (mode === 'mock') {
+      const bytes = await storage.getObjectBytes(heroKey, MAX_PHOTO_BYTES);
+      if (!bytes) return null;
+      const mime = heroKey.endsWith('.png')
+        ? 'image/png'
+        : heroKey.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+      return `data:${mime};base64,${bytes.toString('base64')}`;
+    }
+    const signed = await storage.createPresignedGet(
+      heroKey,
+      'DISPLAY',
+      'wedding-hero.jpg',
+      READ_URL_TTL_SECONDS,
+    );
+    return signed.url;
+  } catch {
+    return null;
+  }
+}
+
+export async function listApprovedHeroOptions(account: TeamAccount): Promise<SiteHeroOption[]> {
+  if (!account.membership || account.localOnly) return [];
+  const weddingId = account.membership.weddingId;
+  const mode = photoStorageMode();
+  if (mode === 'unconfigured') return [];
+  const storage = getPhotoStorage();
+  if (!storage) return [];
+
+  await connectMongoDB();
+  const [photos, events] = await Promise.all([
+    Photo.find({ weddingId, status: 'APPROVED', imageKey: { $exists: true } })
+      .select('eventId imageKey thumbKey mediaType')
+      .sort({ reviewedAt: -1, createdAt: -1 })
+      .limit(24)
+      .lean(),
+    findActiveEvents(weddingId),
+  ]);
+  const eventNames = new Map(events.map((e) => [e.id, e.name]));
+
+  const results = await Promise.all(
+    photos.map(async (photo) => {
+      if (!photo.imageKey) return null;
+      const previewKey = photo.thumbKey ?? photo.imageKey;
+      try {
+        let thumbUrl: string;
+        if (mode === 'mock') {
+          const bytes = await storage.getObjectBytes(previewKey, MAX_PHOTO_BYTES);
+          if (!bytes) return null;
+          const mime = previewKey.endsWith('.webp')
+            ? 'image/webp'
+            : (photo.mediaType ?? 'image/jpeg');
+          thumbUrl = `data:${mime};base64,${bytes.toString('base64')}`;
+        } else {
+          const signed = await storage.createPresignedGet(
+            previewKey,
+            'THUMBNAIL',
+            'hero-thumb.webp',
+            READ_URL_TTL_SECONDS,
+          );
+          thumbUrl = signed.url;
+        }
+        return {
+          photoId: photo._id.toString(),
+          eventName: eventNames.get(photo.eventId.toString()) ?? 'Album',
+          imageKey: photo.imageKey,
+          thumbUrl,
+        };
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return results.filter((item): item is SiteHeroOption => item !== null);
 }
 
 function youtubeWatchUrl(youtubeId: string): string {
@@ -91,11 +192,16 @@ async function resolveWeddingScope(account: TeamAccount) {
   return { ok: true as const, weddingId: account.membership.weddingId, wedding };
 }
 
-function toAdminSiteData(
+async function toAdminSiteData(
   wedding: NonNullable<Awaited<ReturnType<typeof readWedding>>>,
-): SiteAdminData {
+): Promise<SiteAdminData> {
   const draft = mapSnapshot(wedding.site?.draft);
   const published = mapSnapshot(wedding.site?.published);
+  const weddingId = wedding._id.toString();
+  const [draftHeroUrl, publishedHeroUrl] = await Promise.all([
+    resolveHeroUrl(weddingId, draft?.heroKey),
+    resolveHeroUrl(weddingId, published?.heroKey),
+  ]);
   return {
     rev: wedding.rev,
     slug: wedding.site?.slug ?? null,
@@ -108,13 +214,15 @@ function toAdminSiteData(
       ...(wedding.couple?.groomName && { groomName: wedding.couple.groomName }),
     },
     weddingDate: wedding.weddingDate ?? null,
+    draftHeroUrl,
+    publishedHeroUrl,
   };
 }
 
 export async function getSite(account: TeamAccount): Promise<SiteServiceResult<SiteAdminData>> {
   const scope = await resolveWeddingScope(account);
   if (!scope.ok) return scope;
-  return { ok: true, data: toAdminSiteData(scope.wedding) };
+  return { ok: true, data: await toAdminSiteData(scope.wedding) };
 }
 
 export async function saveSiteDraft(
@@ -143,6 +251,25 @@ export async function saveSiteDraft(
       currentRev: scope.wedding.rev,
       message: 'Website settings changed elsewhere. Refresh and try again.',
     };
+  }
+
+  // Enforce wedding isolation & approved status on any selected hero photo.
+  if (parsed.data.draft.heroKey) {
+    await connectMongoDB();
+    const approved = await Photo.exists({
+      weddingId: scope.weddingId,
+      imageKey: parsed.data.draft.heroKey,
+      status: 'APPROVED',
+    });
+    if (!approved) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_INPUT',
+        message: 'Choose an approved photo from your wedding gallery.',
+        fields: ['draft.heroKey'],
+      };
+    }
   }
 
   const saved = await saveSiteDraftAtomic(
@@ -175,7 +302,7 @@ export async function saveSiteDraft(
   if (!refreshed) {
     return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Wedding workspace unavailable.' };
   }
-  return { ok: true, data: toAdminSiteData(refreshed) };
+  return { ok: true, data: await toAdminSiteData(refreshed) };
 }
 
 export async function publishSite(
@@ -233,7 +360,7 @@ export async function publishSite(
   if (!refreshed) {
     return { ok: false, status: 404, code: 'NOT_FOUND', message: 'Wedding workspace unavailable.' };
   }
-  return { ok: true, data: toAdminSiteData(refreshed) };
+  return { ok: true, data: await toAdminSiteData(refreshed) };
 }
 
 export async function getGuestSite(guest: GuestContext): Promise<SiteServiceResult<GuestSiteData>> {
@@ -256,12 +383,14 @@ export async function getGuestSite(guest: GuestContext): Promise<SiteServiceResu
       message: 'The wedding website has not been published yet.',
     };
   }
+  const heroUrl = await resolveHeroUrl(guest.weddingId, published.heroKey);
   return {
     ok: true,
     data: {
       slug: wedding.site?.slug ?? null,
       published,
       publishedAt: publishedAt.toISOString(),
+      heroUrl,
     },
   };
 }

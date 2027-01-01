@@ -5,6 +5,9 @@ import { InvitationsView } from '@/modules/households/components/invitations-vie
 import Link from 'next/link';
 import { GuestSidebar } from './guest-sidebar';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ShareLinkActions } from '@/components/share-link-actions';
+import { buildCsv, downloadCsvFile } from '@/lib/csv';
+import { safeFileSlug } from '@/lib/share';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { teamCsrfToken } from '@/modules/events/components/event-drawer';
 import { HouseholdDrawer } from '@/modules/households/components/household-drawer';
@@ -34,28 +37,16 @@ function PrivateLinkDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (data) {
-      setCopied(false);
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
       dialog.close();
     }
   }, [data]);
-
-  async function copy() {
-    if (!data) return;
-    try {
-      await navigator.clipboard.writeText(data.inviteUrl);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <dialog
@@ -65,7 +56,7 @@ function PrivateLinkDialog({
       onClose={() => {
         if (data) onClose();
       }}
-      className="fixed inset-0 m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-outline-variant bg-white p-6 text-on-surface shadow-dashboard backdrop:bg-primary/40"
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-outline-variant bg-white p-6 text-on-surface shadow-dashboard backdrop:bg-primary/40"
     >
       <h2 id="family-link-title" className="font-display text-headline-md text-primary">
         Private link for {data?.contactName}
@@ -81,21 +72,25 @@ function PrivateLinkDialog({
         onFocus={(e) => e.currentTarget.select()}
         className="mt-4 min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-body-sm"
       />
-      <div className="mt-5 flex flex-wrap justify-end gap-3">
-        <button
-          type="button"
-          onClick={copy}
-          className="min-h-10 cursor-pointer rounded-xl bg-primary-container px-4 py-2 text-label-lg text-white hover:bg-primary"
-        >
-          {copied ? 'Copied!' : 'Copy link'}
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-10 cursor-pointer rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low"
-        >
-          Done
-        </button>
+      <div className="mt-5 space-y-4">
+        {data && (
+          <ShareLinkActions
+            url={data.inviteUrl}
+            whatsAppMessage={`Dear ${data.contactName}, we warmly invite you to our wedding! View your personalised invitation and RSVP here:`}
+            qrTitle={data.contactName}
+            qrSubtitle="Scan to open your family invitation and submit your RSVP."
+            filenamePrefix={`invite-${data.contactName}`}
+          />
+        )}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-10 cursor-pointer rounded-xl border border-outline-variant px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low"
+          >
+            Done
+          </button>
+        </div>
       </div>
     </dialog>
   );
@@ -268,6 +263,33 @@ export function GuestsView({
       return true;
     });
   }, [items, search, eventFilter, answerFilter]);
+
+  function handleExportCsv() {
+    const events = initialData.events;
+    const headers = [
+      'Family',
+      'Email',
+      'Card style',
+      'Overall RSVP',
+      ...events.map((event) => event.name),
+    ];
+    const rows = visibleItems.map((item) => {
+      const overall = replyLabels[familyOverallStatus(item)].label;
+      const perEvent = events.map((event) => {
+        const reply = item.replies.find((entry) => entry.eventId === event.id);
+        return reply ? replyLabels[reply.answer].label : 'Not invited';
+      });
+      return [
+        item.contactName,
+        item.email ?? '',
+        item.cardStyle === 'NAMED' ? 'Personalised' : 'General',
+        overall,
+        ...perEvent,
+      ];
+    });
+    const csv = buildCsv(headers, rows);
+    downloadCsvFile(`${safeFileSlug(weddingName)}-guests-rsvp.csv`, csv);
+  }
 
   async function refreshList(): Promise<boolean> {
     try {
@@ -477,6 +499,17 @@ export function GuestsView({
                   <span className="rounded-full bg-tertiary-fixed/50 px-3 py-1 text-on-tertiary-fixed">
                     {counts.pending} awaiting
                   </span>
+                  <button
+                    type="button"
+                    disabled={visibleItems.length === 0}
+                    onClick={handleExportCsv}
+                    className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-outline-variant bg-white px-3 py-1 text-label-md text-primary hover:bg-surface-container-low disabled:opacity-50"
+                  >
+                    <span aria-hidden="true" className="symbol text-[16px]">
+                      download
+                    </span>
+                    Export CSV
+                  </button>
                 </div>
               )}
             </div>

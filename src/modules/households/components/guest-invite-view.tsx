@@ -315,22 +315,34 @@ export function GuestInviteView() {
         </header>
       ) : (
         <header
-          className={`rounded-2xl p-6 shadow-sm sm:p-8 ${themeStyle.headerClass} ${templateStyle.alignClass} ${
+          className={`overflow-hidden rounded-2xl shadow-sm ${themeStyle.headerClass} ${templateStyle.alignClass} ${
             published?.templateKey === 'royal' ? `border-2 ${themeStyle.frameClass}` : ''
           }`}
         >
-          <p className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}>
-            Wedding Invitation
-          </p>
-          <h1 className="mt-2 font-display text-headline-lg">{coupleNames || 'Join us'}</h1>
-          {invitation.weddingDate && (
-            <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
-              {formatEventDate(invitation.weddingDate)}
-            </p>
+          {site?.heroUrl && (
+            <div className="aspect-[16/9] w-full overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={site.heroUrl}
+                alt={coupleNames ? `${coupleNames} wedding photo` : 'Wedding hero photo'}
+                className="h-full w-full object-cover"
+              />
+            </div>
           )}
-          <p className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}>
-            {introText}
-          </p>
+          <div className="p-6 sm:p-8">
+            <p className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}>
+              Wedding Invitation
+            </p>
+            <h1 className="mt-2 font-display text-headline-lg">{coupleNames || 'Join us'}</h1>
+            {invitation.weddingDate && (
+              <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
+                {formatEventDate(invitation.weddingDate)}
+              </p>
+            )}
+            <p className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}>
+              {introText}
+            </p>
+          </div>
         </header>
       )}
 

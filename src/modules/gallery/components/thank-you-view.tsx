@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ShareLinkActions } from '@/components/share-link-actions';
 import { GalleryShell } from '@/modules/gallery/components/gallery-shell';
 import {
   loadThanksRecipientsAction,
@@ -565,7 +566,7 @@ export function ThankYouView({
         </div>
 
         {activeGalleryUrl && (
-          <div className="rounded-xl border border-primary-fixed bg-surface p-4 text-body-sm">
+          <div className="space-y-3 rounded-xl border border-primary-fixed bg-surface p-4 text-body-sm">
             <p className="font-medium text-primary">
               Active link generated for this campaign (copy now — raw links are not stored):
             </p>
@@ -574,7 +575,14 @@ export function ThankYouView({
               readOnly
               value={activeGalleryUrl}
               onFocus={(e) => e.currentTarget.select()}
-              className="mt-2 min-h-10 w-full rounded-xl border border-outline-variant bg-white px-3 text-body-sm"
+              className="min-h-10 w-full rounded-xl border border-outline-variant bg-white px-3 text-body-sm"
+            />
+            <ShareLinkActions
+              url={activeGalleryUrl}
+              whatsAppMessage={`Thank you for celebrating ${weddingName}! View our wedding photos here:`}
+              qrTitle={`${weddingName} Gallery`}
+              qrSubtitle="Scan to view approved wedding albums and share your memories."
+              filenamePrefix={`${weddingName}-gallery`}
             />
           </div>
         )}

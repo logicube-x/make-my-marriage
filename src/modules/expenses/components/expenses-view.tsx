@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { AdminDayModeLink } from '@/components/admin-day-mode-link';
 import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { useEffect, useRef, useState } from 'react';
+import { buildCsv, downloadCsvFile } from '@/lib/csv';
+import { safeFileSlug } from '@/lib/share';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { teamCsrfToken } from '@/modules/events/components/event-drawer';
 import { ExpenseDrawer } from '@/modules/expenses/components/expense-drawer';
@@ -145,6 +147,25 @@ export function ExpensesView({
   const [deleteError, setDeleteError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [pageError, setPageError] = useState('');
+
+  function handleExportCsv() {
+    const headers = ['Date', 'Description', 'Paid by', 'Payment method', 'Amount (INR)'];
+    const rows = items.map((expense) => [
+      expense.paidAt ?? '',
+      expense.description,
+      expense.payerName,
+      paymentMethodLabels[expense.method],
+      (expense.amountPaise / 100).toFixed(2),
+    ]);
+    rows.push([
+      '',
+      'Total shown',
+      '',
+      '',
+      (items.reduce((sum, e) => sum + e.amountPaise, 0) / 100).toFixed(2),
+    ]);
+    downloadCsvFile(`${safeFileSlug(weddingName)}-expenses.csv`, buildCsv(headers, rows));
+  }
 
   async function fetchExpenses(options?: {
     method?: '' | PaymentMethod;
@@ -325,11 +346,26 @@ export function ExpensesView({
         </header>
 
         <main className="mx-auto flex max-w-[1088px] flex-col gap-6 p-5 sm:p-8">
-          <div>
-            <h2 className="font-display text-headline-lg text-primary">Expenses</h2>
-            <p className="mt-1 text-body-md text-on-surface-variant">
-              Record actual completed payments. No budget or settlements required.
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-headline-lg text-primary">Expenses</h2>
+              <p className="mt-1 text-body-md text-on-surface-variant">
+                Record actual completed payments. No budget or settlements required.
+              </p>
+            </div>
+            {!localOnly && (
+              <button
+                type="button"
+                disabled={items.length === 0}
+                onClick={handleExportCsv}
+                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-outline-variant bg-white px-4 py-2 text-label-lg text-primary hover:bg-surface-container-low disabled:opacity-50"
+              >
+                <span aria-hidden="true" className="symbol text-[18px]">
+                  download
+                </span>
+                Export CSV
+              </button>
+            )}
           </div>
 
           {localOnly ? (

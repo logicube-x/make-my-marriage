@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { SessionSync } from '@/modules/auth/components/session-sync';
 import { readWorkspaceMeta } from '@/modules/onboarding/onboarding.service';
 import { WebsiteEditorView } from '@/modules/site/components/website-editor-view';
-import { getSite } from '@/modules/site/site.service';
+import { getSite, listApprovedHeroOptions } from '@/modules/site/site.service';
 import { currentAccount } from '@/server/auth/session';
 
 export const metadata: Metadata = { title: 'Wedding Website — Make My Marriage' };
@@ -11,7 +11,11 @@ export const metadata: Metadata = { title: 'Wedding Website — Make My Marriage
 export default async function WebsitePage() {
   const account = await currentAccount();
   if (!account) redirect('/login');
-  const [meta, result] = await Promise.all([readWorkspaceMeta(account), getSite(account)]);
+  const [meta, result, heroOptions] = await Promise.all([
+    readWorkspaceMeta(account),
+    getSite(account),
+    listApprovedHeroOptions(account),
+  ]);
   if (!meta) redirect('/onboarding');
 
   const initialData = result.ok
@@ -39,6 +43,7 @@ export default async function WebsitePage() {
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
         initialData={initialData}
+        heroOptions={heroOptions}
         localOnly={account.localOnly}
         showDayMode={account.membership?.role === 'ADMIN'}
       />

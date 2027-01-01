@@ -2,12 +2,15 @@
 
 ## Current status
 
-**Active work · V2 Digital Invitation Designer · 2026-12-31**
+**Feature-complete core · Launch polish shipped · Vendor Discovery (F2) paused · 2027-01-01**
 
-The Stitch-based designer is live at `/invitations/designer`. Drafts, publishing,
-household previews, exports and guest RSVP passed local browser testing. Live photo testing is pending.
-The custom domain, Google sign-in and Resend are live. Gallery storage was tested with private
-Backblaze B2 and thank-you delivery was verified via Resend. Vendor Discovery remains paused.
+The custom domain (`https://makemymarriag.me`), Google sign-in, verified Resend sending
+(`noreply@makemymarriag.me`), live private **Backblaze B2** storage (`sharp` 480px WebP
+thumbnails, daily Vercel Cron cleanup), **Photo Gallery (`G3–G4`)**, **V2 Digital Invitation
+Designer** (`/invitations/designer`), **direct team invite emails**, **website hero photo
+picker**, **one-tap WhatsApp sharing**, **client-side printable QR code cards**, and **safe
+CSV exports** are built and verified. Vendor Discovery (`F2`) remains paused pending Google
+Cloud billing review.
 
 | Area | Verified so far | Still to verify |
 | --- | --- | --- |
@@ -111,6 +114,29 @@ wedding's household. Review addressed blank lines, render memory and edits durin
 Formatting, focused lint, typecheck and production build passed. Repository lint still reports
 14 existing React hook errors. Live gallery photos, the full regression suite and signed-in
 production verification remain pending.
+
+### Launch polish bundle: hero photo, WhatsApp share, QR cards & CSV exports
+
+**Verified locally · 2027-01-01**
+
+Added 4 high-impact finishing features with zero external API keys or new backend endpoints:
+
+- **Wedding website hero photo picker:** Reused existing `siteSnapshotSchema.heroKey` across
+  `site.types.ts`, `site.schema.ts` (strict wedding photo key regex), `site.service.ts`
+  (approved-only, same-wedding validation + short-lived signed `heroUrl`),
+  `src/app/website/page.tsx`, `website-editor-view.tsx` (replaces the old placeholder), and
+  `guest-invite-view.tsx`.
+- **One-tap WhatsApp share & printable QR code cards:** Created `src/lib/share.ts` and
+  `src/components/share-link-actions.tsx` using client-side `qrcode` (`#183f34` on `#faf9f5`,
+  printable PNG card export — private `#token=...` links never leave the browser). Wired into
+  `gallery-share-drawer.tsx`, `thank-you-view.tsx`, `live-streaming-view.tsx`, and
+  `guests-view.tsx`.
+- **Safe CSV exports:** Created `src/lib/csv.ts` (RFC 4180 quoting, UTF-8 BOM for ₹/Indian
+  names, formula-injection neutralization for `=`, `+`, `-`, `@`, tab, CR). Added `Export CSV`
+  to `/guests` (with per-event RSVP columns) and `/expenses` (INR amounts + total row).
+- **Verified:** `prettier --check .`, `eslint . --max-warnings=0` (0 errors, 0 warnings),
+  `tsc --noEmit`, `23/23` unit tests (including `tests/share-and-csv.test.mjs`), and
+  `next build` (58/58 routes).
 
 ### Scheduled photo cleanup cron (G3 storage retention)
 

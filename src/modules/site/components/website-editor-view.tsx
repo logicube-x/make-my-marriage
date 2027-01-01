@@ -12,6 +12,7 @@ import {
   siteTemplates,
   siteThemes,
   type SiteAdminData,
+  type SiteHeroOption,
   type SiteTemplateKey,
   type SiteThemeKey,
 } from '@/modules/site/site.types';
@@ -49,6 +50,7 @@ export function WebsiteEditorView({
   weddingDateLabel,
   initials,
   initialData,
+  heroOptions,
   localOnly,
   showDayMode = false,
 }: {
@@ -57,6 +59,7 @@ export function WebsiteEditorView({
   weddingDateLabel: string;
   initials: string;
   initialData: SiteAdminData;
+  heroOptions: SiteHeroOption[];
   localOnly: boolean;
   showDayMode?: boolean;
 }) {
@@ -81,6 +84,8 @@ export function WebsiteEditorView({
   );
   const [intro, setIntro] = useState(initialDraft?.intro ?? '');
   const [thankYou, setThankYou] = useState(initialDraft?.thankYou ?? '');
+  const [heroKey, setHeroKey] = useState(initialDraft?.heroKey ?? '');
+  const [heroPreviewUrl, setHeroPreviewUrl] = useState(initialData.draftHeroUrl ?? '');
 
   const [busy, setBusy] = useState<'save' | 'publish' | 'refresh' | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -122,6 +127,8 @@ export function WebsiteEditorView({
         setGroomName(latestDraft.couple.groomName ?? '');
         setIntro(latestDraft.intro ?? '');
         setThankYou(latestDraft.thankYou ?? '');
+        setHeroKey(latestDraft.heroKey ?? '');
+        setHeroPreviewUrl(json.data.draftHeroUrl ?? '');
       }
       setConflict(false);
       setError('');
@@ -159,6 +166,7 @@ export function WebsiteEditorView({
             },
             intro: intro.trim(),
             thankYou: thankYou.trim(),
+            ...(heroKey ? { heroKey } : { heroKey: '' }),
           },
         }),
       });
@@ -175,6 +183,7 @@ export function WebsiteEditorView({
       }
       setSite(json.data);
       if (json.data.slug) setSlug(json.data.slug);
+      setHeroPreviewUrl(json.data.draftHeroUrl ?? '');
       setFeedback('Draft saved.');
       return json.data;
     } catch {
@@ -487,8 +496,79 @@ export function WebsiteEditorView({
                 />
               </div>
 
-              <div className="rounded-xl border border-outline-variant/80 bg-surface-container-low p-4 text-body-sm text-on-surface-variant">
-                Hero photo upload will be available once Photo Gallery storage is connected.
+              <div className="space-y-3 rounded-xl border border-outline-variant/80 bg-surface-container-low p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-label-lg text-primary">Hero photo</p>
+                    <p className="text-body-sm text-on-surface-variant">
+                      Choose an approved photo from your Photo Gallery to feature on your website.
+                    </p>
+                  </div>
+                  {heroKey && (
+                    <button
+                      type="button"
+                      disabled={localOnly || Boolean(busy)}
+                      onClick={() => {
+                        setHeroKey('');
+                        setHeroPreviewUrl('');
+                      }}
+                      className="min-h-9 cursor-pointer rounded-lg border border-outline-variant bg-white px-3 text-label-sm text-error hover:bg-error-container/40 disabled:opacity-50"
+                    >
+                      Remove photo
+                    </button>
+                  )}
+                </div>
+
+                {heroOptions.length === 0 ? (
+                  <p className="text-body-sm text-on-surface-variant">
+                    No approved gallery photos yet.{' '}
+                    <Link href="/gallery" className="text-primary underline underline-offset-2">
+                      Upload a photo in Photo Gallery
+                    </Link>{' '}
+                    to feature it here.
+                  </p>
+                ) : (
+                  <ul
+                    aria-label="Approved gallery photos"
+                    className="grid grid-cols-3 gap-2 sm:grid-cols-4"
+                  >
+                    {heroOptions.map((option) => {
+                      const selected = heroKey === option.imageKey;
+                      return (
+                        <li key={option.photoId}>
+                          <button
+                            type="button"
+                            disabled={localOnly || Boolean(busy)}
+                            aria-pressed={selected}
+                            aria-label={`Select ${option.eventName} photo as hero`}
+                            onClick={() => {
+                              setHeroKey(option.imageKey);
+                              setHeroPreviewUrl(option.thumbUrl);
+                            }}
+                            className={`relative block aspect-square w-full cursor-pointer overflow-hidden rounded-xl border-2 transition ${
+                              selected
+                                ? 'border-primary-container ring-2 ring-primary-container/30'
+                                : 'border-transparent hover:border-outline'
+                            }`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={option.thumbUrl}
+                              alt={`${option.eventName} gallery photo`}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                            {selected && (
+                              <span className="absolute right-1.5 bottom-1.5 rounded-full bg-primary-container px-2 py-0.5 text-[10px] font-semibold text-white">
+                                Selected
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
             </section>
 
@@ -518,28 +598,40 @@ export function WebsiteEditorView({
 
                 <div className="space-y-5 bg-surface p-5 sm:p-6">
                   <div
-                    className={`rounded-2xl p-6 shadow-sm sm:p-8 ${themeStyle.headerClass} ${templateStyle.alignClass} ${
+                    className={`overflow-hidden rounded-2xl shadow-sm ${themeStyle.headerClass} ${templateStyle.alignClass} ${
                       templateKey === 'royal' ? `border-2 ${themeStyle.frameClass}` : ''
                     }`}
                   >
-                    <p
-                      className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}
-                    >
-                      Wedding Invitation
-                    </p>
-                    <h2 className="mt-2 font-display text-headline-lg">
-                      {previewCouple || 'Bride & Groom'}
-                    </h2>
-                    {site.weddingDate && (
-                      <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
-                        {formatEventDate(site.weddingDate)}
-                      </p>
+                    {heroPreviewUrl && (
+                      <div className="aspect-[16/9] w-full overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={heroPreviewUrl}
+                          alt="Selected wedding hero"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
                     )}
-                    <p
-                      className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}
-                    >
-                      {intro.trim() || 'We would be honoured to celebrate with you.'}
-                    </p>
+                    <div className="p-6 sm:p-8">
+                      <p
+                        className={`text-label-sm tracking-widest uppercase ${themeStyle.eyebrowClass}`}
+                      >
+                        Wedding Invitation
+                      </p>
+                      <h2 className="mt-2 font-display text-headline-lg">
+                        {previewCouple || 'Bride & Groom'}
+                      </h2>
+                      {site.weddingDate && (
+                        <p className={`mt-1 text-body-md ${themeStyle.subtextClass}`}>
+                          {formatEventDate(site.weddingDate)}
+                        </p>
+                      )}
+                      <p
+                        className={`mt-3 whitespace-pre-line text-body-sm ${themeStyle.subtextClass}`}
+                      >
+                        {intro.trim() || 'We would be honoured to celebrate with you.'}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="rounded-xl border border-outline-variant bg-white p-4">
