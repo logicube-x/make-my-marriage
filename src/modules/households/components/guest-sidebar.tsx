@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AdminDayModeLink } from '@/components/admin-day-mode-link';
+import { AvatarBadge } from '@/components/avatar-badge';
 import { LiveStreamIcon } from '@/components/live-stream-icon';
 
 const navItems = [
@@ -19,12 +20,14 @@ const navItems = [
 export function GuestSidebar({
   invitations,
   initials,
+  weddingAvatarUrl,
   weddingName,
   weddingDateLabel,
   showDayMode,
 }: {
   invitations: boolean;
   initials: string;
+  weddingAvatarUrl?: string | null | undefined;
   weddingName: string;
   weddingDateLabel: string;
   showDayMode: boolean;
@@ -32,15 +35,22 @@ export function GuestSidebar({
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-outline-variant bg-white p-4 lg:flex">
       <div className="flex items-center gap-2 p-1">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary-container font-display text-[22px] text-primary">
-          {initials}
-        </span>
+        <AvatarBadge
+          src={weddingAvatarUrl}
+          alt={weddingName}
+          fallback={initials}
+          href="/account"
+          title="Change wedding photo"
+        />
         <div className="min-w-0">
           <p className="truncate font-display text-headline-md text-primary">{weddingName}</p>
           <p className="text-body-sm text-on-surface-variant">{weddingDateLabel}</p>
         </div>
       </div>
-      <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
+      <nav
+        aria-label="Wedding workspace"
+        className="flex flex-1 flex-col justify-between gap-1 text-label-lg"
+      >
         {navItems.map((item) => (
           <Link
             key={item.label}
@@ -61,10 +71,16 @@ export function GuestSidebar({
           </Link>
         ))}
         {showDayMode && <AdminDayModeLink />}
+        <Link
+          href="/#faqs"
+          className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+        >
+          <span aria-hidden="true" className="symbol text-[21px]">
+            help
+          </span>
+          Help &amp; Support
+        </Link>
       </nav>
-      <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">
-        Help &amp; Support
-      </Link>
     </aside>
   );
 }

@@ -44,6 +44,8 @@ export function ThankYouView({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   showDayMode,
   initialData,
 }: {
@@ -51,6 +53,8 @@ export function ThankYouView({
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null;
+  userAvatarUrl?: string | null;
   showDayMode: boolean;
   initialData: ThanksOverviewData;
 }) {
@@ -270,6 +274,8 @@ export function ThankYouView({
       weddingName={weddingName}
       weddingDateLabel={weddingDateLabel}
       initials={initials}
+      weddingAvatarUrl={weddingAvatarUrl}
+      userAvatarUrl={userAvatarUrl}
       showDayMode={showDayMode}
     >
       <div className="space-y-2">

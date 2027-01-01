@@ -45,6 +45,8 @@ export default async function GalleryAlbumPage({
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         showDayMode={account.membership.role === 'ADMIN'}
         album={album}
         allAlbums={albumsRes.data.albums}

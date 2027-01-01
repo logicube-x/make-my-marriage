@@ -42,6 +42,8 @@ export default async function WebsitePage() {
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         initialData={initialData}
         heroOptions={heroOptions}
         localOnly={account.localOnly}

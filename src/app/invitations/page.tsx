@@ -46,6 +46,8 @@ export default async function InvitationsPage({
         fullName={account.user.fullName}
         weddingName={meta.weddingName}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         weddingDateLabel={meta.weddingDateLabel}
         initialData={
           result.ok

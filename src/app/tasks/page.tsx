@@ -48,6 +48,8 @@ export default async function TasksPage({
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         initialData={initialData}
         initialFilter={{
           status: initialStatus,

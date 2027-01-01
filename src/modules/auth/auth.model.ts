@@ -18,6 +18,7 @@ const userSchema = new Schema(
     googleSub: { type: String, select: false, maxLength: 255 },
     sessionVersion: { type: Number, required: true, default: 0 },
     localDraft: { type: localDraftSchema, select: false },
+    avatarKey: { type: String, maxLength: 300 },
     verifiedAt: Date,
     verification: { type: verificationSchema, select: false },
     passwordReset: { type: verificationSchema, select: false },

@@ -15,6 +15,8 @@ export function PhotoModerationView({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   showDayMode,
   albums,
   initialStatus,
@@ -25,6 +27,8 @@ export function PhotoModerationView({
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null;
+  userAvatarUrl?: string | null;
   showDayMode: boolean;
   albums: AlbumSummary[];
   initialStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -90,6 +94,8 @@ export function PhotoModerationView({
       weddingName={weddingName}
       weddingDateLabel={weddingDateLabel}
       initials={initials}
+      weddingAvatarUrl={weddingAvatarUrl}
+      userAvatarUrl={userAvatarUrl}
       showDayMode={showDayMode}
     >
       <div className="space-y-2">

@@ -56,6 +56,8 @@ export default async function GalleryModerationPage({
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         showDayMode={account.membership.role === 'ADMIN'}
         albums={albums}
         initialStatus={initialStatus}

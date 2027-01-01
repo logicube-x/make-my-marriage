@@ -97,6 +97,7 @@ const weddingSchema = new Schema(
     },
     contactsEndAt: Date,
     galleryEndAt: Date,
+    avatarKey: { type: String, maxlength: 300 },
   },
   { timestamps: true, minimize: false, collection: 'weddings' },
 );

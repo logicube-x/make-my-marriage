@@ -31,6 +31,8 @@ export default async function EventsPage() {
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         initialData={initialData}
         localOnly={account.localOnly}
         showDayMode={account.membership?.role === 'ADMIN'}

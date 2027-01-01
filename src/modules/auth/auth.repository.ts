@@ -2,6 +2,7 @@ import 'server-only';
 import type { ClientSession } from 'mongoose';
 import type { Plan } from '@/modules/onboarding/onboarding.model';
 import { User } from '@/modules/auth/auth.model';
+import { signAvatarUrl } from '@/modules/auth/avatar.service';
 import { connectMongoDB } from '@/server/mongodb';
 
 export async function createLocalAccount(
@@ -224,7 +225,8 @@ export async function findIdentity(userId: string, sessionVersion: number, local
     verifiedAt: localOnly ? null : { $ne: null },
   }).lean();
   if (!user) return null;
-  return { id: user._id.toString(), fullName: user.fullName, email: user.emailKey };
+  const avatarUrl = await signAvatarUrl(user.avatarKey);
+  return { id: user._id.toString(), fullName: user.fullName, email: user.emailKey, avatarUrl };
 }
 
 export async function findUserNames(userIds: string[]) {

@@ -28,6 +28,7 @@ export default async function DesignerPage() {
       <GuestSidebar
         invitations
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         showDayMode={account.membership.role === 'ADMIN'}

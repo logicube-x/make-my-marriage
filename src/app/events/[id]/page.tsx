@@ -35,7 +35,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   return (
     <>
       <SessionSync />
-      <EventDetailView fullName={account.user.fullName} initialDetail={result.data} />
+      <EventDetailView
+        fullName={account.user.fullName}
+        userAvatarUrl={account.user.avatarUrl}
+        initialDetail={result.data}
+      />
     </>
   );
 }

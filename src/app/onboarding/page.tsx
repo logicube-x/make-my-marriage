@@ -6,7 +6,7 @@ import { OnboardingFlow } from '@/modules/onboarding/components/onboarding-flow'
 import { cookies } from 'next/headers';
 import { saveOnboarding } from '@/app/onboarding/actions';
 import { listUpcomingEvents } from '@/modules/events/event.service';
-import { readSetup } from '@/modules/onboarding/onboarding.service';
+import { readSetup, readWorkspaceMeta } from '@/modules/onboarding/onboarding.service';
 import { listTaskAlerts } from '@/modules/tasks/task.service';
 import { currentAccount, csrfToken, sessionName } from '@/server/auth/session';
 
@@ -24,10 +24,14 @@ export default async function OnboardingPage() {
         This wedding is unavailable.
       </main>
     );
-  const [upcoming, alerts] =
+  const [upcoming, alerts, meta] =
     saved && account.membership
-      ? await Promise.all([listUpcomingEvents(account, 4), listTaskAlerts(account)])
-      : [null, null];
+      ? await Promise.all([
+          listUpcomingEvents(account, 4),
+          listTaskAlerts(account),
+          readWorkspaceMeta(account),
+        ])
+      : [null, null, null];
   const raw = (await cookies()).get(sessionName)?.value;
   if (!raw) redirect('/login');
 
@@ -37,6 +41,8 @@ export default async function OnboardingPage() {
       <OnboardingFlow
         key={account.user.id}
         fullName={account.user.fullName}
+        weddingAvatarUrl={meta?.weddingAvatarUrl ?? null}
+        userAvatarUrl={account.user.avatarUrl ?? null}
         initialTime={requestTime()}
         initial={saved}
         upcomingEvents={upcoming}

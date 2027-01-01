@@ -3,6 +3,7 @@ import { applyWork, mergeDraft, draftWork, savedWork } from '@/modules/onboardin
 import { recomputeEventStartsAt } from '@/modules/events/event.repository';
 import { isDeepStrictEqual } from 'node:util';
 import { localDraftFor, updateLocalDraft } from '@/modules/auth/auth.service';
+import { signAvatarUrl } from '@/modules/auth/avatar.service';
 import { addFounder, currentMembership } from '@/modules/members/member.service';
 import type { Plan } from '@/modules/onboarding/onboarding.model';
 import {
@@ -75,9 +76,13 @@ export async function readWorkspaceMeta(account: TeamAccount) {
   if (!plan) return null;
   const saved = present(plan);
   const names = [saved.details.bride.trim(), saved.details.groom.trim()].filter(Boolean);
+  const weddingAvatarKey =
+    'avatarKey' in plan && typeof plan.avatarKey === 'string' ? plan.avatarKey : null;
+  const weddingAvatarUrl = await signAvatarUrl(weddingAvatarKey);
   return {
     weddingName: names.join(' & ') || 'Your wedding',
     initials: names.map((name) => name[0]).join('&') || '♡',
+    weddingAvatarUrl,
     weddingDateLabel:
       saved.details.date && !saved.details.undecided
         ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(

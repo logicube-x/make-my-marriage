@@ -26,6 +26,8 @@ export function GalleryDashboardView({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   showDayMode,
   initialData,
   initialLinks,
@@ -36,6 +38,8 @@ export function GalleryDashboardView({
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null;
+  userAvatarUrl?: string | null;
   showDayMode: boolean;
   initialData: AlbumListData;
   initialLinks: GalleryLinkMeta[];
@@ -59,6 +63,8 @@ export function GalleryDashboardView({
       weddingName={weddingName}
       weddingDateLabel={weddingDateLabel}
       initials={initials}
+      weddingAvatarUrl={weddingAvatarUrl}
+      userAvatarUrl={userAvatarUrl}
       showDayMode={showDayMode}
       headerActions={
         !localOnly && (

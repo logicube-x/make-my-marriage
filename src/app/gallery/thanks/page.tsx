@@ -26,6 +26,8 @@ export default async function GalleryThanksPage() {
         weddingName={meta.weddingName}
         weddingDateLabel={meta.weddingDateLabel}
         initials={meta.initials}
+        weddingAvatarUrl={meta.weddingAvatarUrl}
+        userAvatarUrl={account.user.avatarUrl}
         showDayMode={account.membership.role === 'ADMIN'}
         initialData={overview.data}
       />

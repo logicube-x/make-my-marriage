@@ -4,6 +4,7 @@ import type { CampaignSummary, Delivery, MailPurpose } from '@/modules/mail/prev
 import { InvitationsView } from '@/modules/households/components/invitations-view';
 import Link from 'next/link';
 import { GuestSidebar } from './guest-sidebar';
+import { AvatarBadge } from '@/components/avatar-badge';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShareLinkActions } from '@/components/share-link-actions';
 import { buildCsv, downloadCsvFile } from '@/lib/csv';
@@ -184,6 +185,8 @@ export function GuestsView({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   initialData,
   initialEventFilter = '',
   localOnly,
@@ -198,6 +201,8 @@ export function GuestsView({
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null;
+  userAvatarUrl?: string | null;
   initialData: HouseholdListData;
   initialEventFilter?: string;
   localOnly: boolean;
@@ -388,7 +393,9 @@ export function GuestsView({
 
   return (
     <div className="flex min-h-dvh bg-surface text-on-surface">
-      <GuestSidebar {...{ invitations, initials, weddingName, weddingDateLabel, showDayMode }} />
+      <GuestSidebar
+        {...{ invitations, initials, weddingAvatarUrl, weddingName, weddingDateLabel, showDayMode }}
+      />
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant bg-white px-4 py-4 shadow-sm sm:px-6">
@@ -413,13 +420,14 @@ export function GuestsView({
                 + <span className="max-[420px]:sr-only">Add family</span>
               </button>
             )}
-            <Link
+            <AvatarBadge
+              src={userAvatarUrl}
+              alt="My account"
+              fallback={fullName.slice(0, 1).toUpperCase()}
+              size="sm"
               href="/account"
-              aria-label="My account"
-              className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
-            >
-              {fullName.slice(0, 1).toUpperCase()}
-            </Link>
+              title="My account"
+            />
             <LogoutButton compact />
           </div>
         </header>

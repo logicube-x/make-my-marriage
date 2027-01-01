@@ -126,6 +126,8 @@ function StepHeader({ step, reviewing = false }: { step: Step; reviewing?: boole
 
 export function OnboardingFlow({
   fullName,
+  weddingAvatarUrl,
+  userAvatarUrl,
   initialTime,
   initial,
   upcomingEvents,
@@ -134,6 +136,8 @@ export function OnboardingFlow({
   saveAction,
 }: {
   fullName: string;
+  weddingAvatarUrl?: string | null;
+  userAvatarUrl?: string | null;
   initialTime: number;
   initial: SavedSetup | null;
   upcomingEvents?: { events: EventSummary[]; timeZone: string } | null | undefined;
@@ -218,6 +222,8 @@ export function OnboardingFlow({
       <PreviewBoundary onBack={() => setStep(3)}>
         <WorkspacePreview
           fullName={fullName}
+          weddingAvatarUrl={weddingAvatarUrl}
+          userAvatarUrl={userAvatarUrl}
           initialTime={initialTime}
           details={details}
           tradition={tradition}

@@ -19,6 +19,8 @@ export function AlbumDetailView({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   showDayMode,
   album,
   allAlbums,
@@ -31,6 +33,8 @@ export function AlbumDetailView({
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null;
+  userAvatarUrl?: string | null;
   showDayMode: boolean;
   album: AlbumSummary;
   allAlbums: AlbumSummary[];
@@ -126,6 +130,8 @@ export function AlbumDetailView({
       weddingName={weddingName}
       weddingDateLabel={weddingDateLabel}
       initials={initials}
+      weddingAvatarUrl={weddingAvatarUrl}
+      userAvatarUrl={userAvatarUrl}
       showDayMode={showDayMode}
       headerActions={
         <button

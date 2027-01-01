@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AvatarBadge } from '@/components/avatar-badge';
 import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { formatEventDate, formatEventTime, shortZoneLabel } from '@/modules/events/event-time';
@@ -132,6 +133,8 @@ function WeddingTimer({ details, initialTime }: { details: Details; initialTime:
 
 export function WorkspacePreview({
   fullName,
+  weddingAvatarUrl,
+  userAvatarUrl,
   initialTime,
   details,
   tradition,
@@ -146,6 +149,8 @@ export function WorkspacePreview({
   clearError,
 }: {
   fullName: string;
+  weddingAvatarUrl?: string | null | undefined;
+  userAvatarUrl?: string | null | undefined;
   initialTime: number;
   details: Details;
   tradition: Tradition | null;
@@ -242,15 +247,22 @@ export function WorkspacePreview({
       )}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-outline-variant bg-white p-4 lg:flex">
         <div className="flex items-center gap-2 p-1">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary-container font-display text-[22px] text-primary">
-            {names.map((name) => name[0]).join('&') || '♡'}
-          </span>
+          <AvatarBadge
+            src={weddingAvatarUrl}
+            alt={wedding}
+            fallback={names.map((name) => name[0]).join('&') || '♡'}
+            href="/account"
+            title="Change wedding photo"
+          />
           <div className="min-w-0">
             <p className="truncate font-display text-headline-md text-primary">{wedding}</p>
             <p className="text-body-sm text-on-surface-variant">{date || 'Date not decided yet'}</p>
           </div>
         </div>
-        <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
+        <nav
+          aria-label="Wedding workspace"
+          className="flex flex-1 flex-col justify-between gap-1 text-label-lg"
+        >
           {navigation.map(([icon, label], index) =>
             label === 'Events' ||
             label === 'Tasks' ||
@@ -310,14 +322,17 @@ export function WorkspacePreview({
           <button
             type="button"
             onClick={() => editDetails('details')}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-lg p-2 hover:bg-surface-container-low"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low"
           >
             <Icon name="settings" /> Wedding Settings
           </button>
+          <Link
+            href="/#faqs"
+            className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+          >
+            <Icon name="help" /> Help &amp; Support
+          </Link>
         </nav>
-        <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">
-          Help &amp; Support
-        </Link>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 max-[420px]:px-3 border-b border-outline-variant bg-white px-5 py-4 shadow-sm sm:px-6">
@@ -393,13 +408,14 @@ export function WorkspacePreview({
             >
               No notifications yet.
             </p>
-            <Link
+            <AvatarBadge
+              src={userAvatarUrl}
+              alt="My account"
+              fallback={fullName.slice(0, 1).toUpperCase()}
+              size="sm"
               href="/account"
-              aria-label="My account"
-              className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
-            >
-              {fullName.slice(0, 1).toUpperCase()}
-            </Link>
+              title="My account"
+            />
             <LogoutButton compact />
           </div>
         </header>

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AvatarBadge } from '@/components/avatar-badge';
 import { LiveStreamIcon } from '@/components/live-stream-icon';
 import { useCallback, useEffect, useState } from 'react';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
@@ -47,25 +48,34 @@ function WorkspaceSidebar({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
   showDayMode,
 }: {
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null | undefined;
   showDayMode: boolean;
 }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-outline-variant bg-white p-4 lg:flex">
       <div className="flex items-center gap-2 p-1">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary-container font-display text-[22px] text-primary">
-          {initials}
-        </span>
+        <AvatarBadge
+          src={weddingAvatarUrl}
+          alt={weddingName}
+          fallback={initials}
+          href="/account"
+          title="Change wedding photo"
+        />
         <div className="min-w-0">
           <p className="truncate font-display text-headline-md text-primary">{weddingName}</p>
           <p className="text-body-sm text-on-surface-variant">{weddingDateLabel}</p>
         </div>
       </div>
-      <nav aria-label="Wedding workspace" className="space-y-1 text-label-lg">
+      <nav
+        aria-label="Wedding workspace"
+        className="flex flex-1 flex-col justify-between gap-1 text-label-lg"
+      >
         {navItems.map((item) => (
           <Link
             key={item.label}
@@ -102,10 +112,16 @@ function WorkspaceSidebar({
             Wedding Day Mode
           </Link>
         )}
+        <Link
+          href="/#faqs"
+          className="flex items-center gap-2 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+        >
+          <span aria-hidden="true" className="symbol text-[21px]">
+            help
+          </span>
+          Help &amp; Support
+        </Link>
       </nav>
-      <Link href="/#faqs" className="mt-auto p-2 text-label-lg hover:underline">
-        Help &amp; Support
-      </Link>
     </aside>
   );
 }
@@ -115,6 +131,8 @@ export function DayModeView({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   restrictedReason,
   initialData,
 }: {
@@ -122,6 +140,8 @@ export function DayModeView({
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null | undefined;
+  userAvatarUrl?: string | null | undefined;
   restrictedReason: 'ADMIN_ONLY' | 'WEDDING_REQUIRED' | null;
   initialData: DayScheduleData | null;
 }) {
@@ -132,6 +152,7 @@ export function DayModeView({
           weddingName={weddingName}
           weddingDateLabel={weddingDateLabel}
           initials={initials}
+          weddingAvatarUrl={weddingAvatarUrl}
           showDayMode={false}
         />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -146,13 +167,14 @@ export function DayModeView({
               Wedding Day Mode
             </span>
             <div className="ml-auto flex items-center gap-3">
-              <Link
+              <AvatarBadge
+                src={userAvatarUrl}
+                alt="My account"
+                fallback={fullName.slice(0, 1).toUpperCase()}
+                size="sm"
                 href="/account"
-                aria-label="My account"
-                className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
-              >
-                {fullName.slice(0, 1).toUpperCase()}
-              </Link>
+                title="My account"
+              />
               <LogoutButton compact />
             </div>
           </header>
@@ -226,6 +248,8 @@ export function DayModeView({
       weddingName={weddingName}
       weddingDateLabel={weddingDateLabel}
       initials={initials}
+      weddingAvatarUrl={weddingAvatarUrl}
+      userAvatarUrl={userAvatarUrl}
       initialData={initialData}
     />
   );
@@ -236,12 +260,16 @@ function AdminDayModeContent({
   weddingName,
   weddingDateLabel,
   initials,
+  weddingAvatarUrl,
+  userAvatarUrl,
   initialData,
 }: {
   fullName: string;
   weddingName: string;
   weddingDateLabel: string;
   initials: string;
+  weddingAvatarUrl?: string | null | undefined;
+  userAvatarUrl?: string | null | undefined;
   initialData: DayScheduleData;
 }) {
   const [data, setData] = useState<DayScheduleData>(initialData);
@@ -433,6 +461,7 @@ function AdminDayModeContent({
         weddingName={weddingName}
         weddingDateLabel={weddingDateLabel}
         initials={initials}
+        weddingAvatarUrl={weddingAvatarUrl}
         showDayMode
       />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -486,13 +515,14 @@ function AdminDayModeContent({
                   <path d="M21 3v6h-6" />
                 </svg>
               </button>
-              <Link
+              <AvatarBadge
+                src={userAvatarUrl}
+                alt="My account"
+                fallback={fullName.slice(0, 1).toUpperCase()}
+                size="sm"
                 href="/account"
-                aria-label="My account"
-                className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
-              >
-                {fullName.slice(0, 1).toUpperCase()}
-              </Link>
+                title="My account"
+              />
               <LogoutButton compact />
             </div>
           </div>

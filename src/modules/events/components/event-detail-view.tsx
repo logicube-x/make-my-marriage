@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { AvatarBadge } from '@/components/avatar-badge';
 import { LogoutButton } from '@/modules/auth/components/logout-button';
 import { ConfirmRemoveDialog } from '@/modules/events/components/confirm-remove-dialog';
 import { EventDrawer, teamCsrfToken } from '@/modules/events/components/event-drawer';
@@ -12,9 +13,11 @@ import type { EventDetailData, EventSummary } from '@/modules/events/event.types
 
 export function EventDetailView({
   fullName,
+  userAvatarUrl,
   initialDetail,
 }: {
   fullName: string;
+  userAvatarUrl?: string | null;
   initialDetail: EventDetailData;
 }) {
   const router = useRouter();
@@ -119,13 +122,14 @@ export function EventDetailView({
           <span className="truncate text-on-surface-variant">{event.name}</span>
         </div>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <Link
+          <AvatarBadge
+            src={userAvatarUrl}
+            alt="My account"
+            fallback={fullName.slice(0, 1).toUpperCase()}
+            size="sm"
             href="/account"
-            aria-label="My account"
-            className="grid size-9 place-items-center rounded-full bg-secondary-container text-label-lg text-primary"
-          >
-            {fullName.slice(0, 1).toUpperCase()}
-          </Link>
+            title="My account"
+          />
           <LogoutButton compact />
         </div>
       </header>
