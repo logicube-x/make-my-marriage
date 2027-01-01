@@ -35,8 +35,8 @@ const notices = {
     'schedule',
   ],
   ready: [
-    'No vendors found',
-    'Try a broader service term, check the spelling, or search directly on Google Maps.',
+    'No exact vendors found',
+    'OpenStreetMap has limited listings for this category here. Continue on Google Maps for verified local businesses, reviews, and phone numbers.',
     'search_off',
   ],
 };
@@ -65,6 +65,12 @@ export function VendorLoading({ area }: { area: string }) {
   );
 }
 
+const PROVIDER_LINKS = {
+  google: { label: 'Google Maps', href: 'https://maps.google.com/' },
+  mappls: { label: 'Mappls', href: 'https://www.mappls.com/' },
+  geoapify: { label: 'Geoapify', href: 'https://www.geoapify.com/' },
+} as const;
+
 export async function VendorResults({
   account,
   query,
@@ -75,6 +81,8 @@ export async function VendorResults({
   const result = await findVendors(account, query);
   const criteria = 'criteria' in result ? result.criteria : null;
   const vendors = result.state === 'ready' ? result.vendors : [];
+  const providers = result.state === 'ready' ? result.providers : (['google'] as const);
+  const isGoogleOnly = providers.length === 1 && providers[0] === 'google';
   const [title, description, icon] = notices[result.state];
   const failed = result.state === 'unavailable';
   return (
@@ -132,13 +140,46 @@ export async function VendorResults({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold sm:text-lg">
-              {vendors.length} {vendors.length === 1 ? 'vendor' : 'vendors'} found
-              <span className="hidden sm:inline"> in {criteria?.area}</span>
-            </h2>
-            <span translate="no" className="text-xs text-on-surface-variant">
-              Powered by Google Maps
-            </span>
+            <div>
+              <h2 className="text-sm font-bold sm:text-lg">
+                {vendors.length} {vendors.length === 1 ? 'vendor' : 'vendors'} found
+                <span className="hidden sm:inline"> in {criteria?.area}</span>
+              </h2>
+              {!isGoogleOnly && (
+                <p className="text-xs text-on-surface-variant">
+                  Combined from {providers.map((p) => PROVIDER_LINKS[p].label).join(' + ')} — some
+                  smaller local shops may still appear only on Google Maps.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant">
+              {criteria && !isGoogleOnly && (
+                <a
+                  href={criteria.maps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-primary underline"
+                >
+                  More on Google Maps <span aria-hidden>↗</span>
+                </a>
+              )}
+              <span translate="no">
+                Powered by{' '}
+                {providers.map((p, index) => (
+                  <span key={p}>
+                    {index > 0 && ' & '}
+                    <a
+                      href={PROVIDER_LINKS[p].href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      {PROVIDER_LINKS[p].label}
+                    </a>
+                  </span>
+                ))}
+              </span>
+            </div>
           </div>
           <ul className="grid gap-3 md:grid-cols-2 md:gap-6">
             {vendors.map((v) => (
@@ -219,8 +260,14 @@ export async function VendorResults({
             ))}
           </ul>
           <footer className="hidden justify-between border-t border-outline-variant pt-5 text-xs text-on-surface-variant sm:flex">
-            Business listings, addresses and ratings are provided via Google Maps.
-            <span translate="no">Powered by Google Maps</span>
+            {isGoogleOnly
+              ? 'Business listings, addresses and ratings are provided via Google Maps.'
+              : `Business listings and addresses are combined from ${providers
+                  .map((p) => PROVIDER_LINKS[p].label)
+                  .join(', ')}.`}
+            <span translate="no">
+              Powered by {providers.map((p) => PROVIDER_LINKS[p].label).join(' & ')}
+            </span>
           </footer>
         </>
       )}

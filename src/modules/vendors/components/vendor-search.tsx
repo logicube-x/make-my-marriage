@@ -78,7 +78,7 @@ export function VendorSearch({ service, area }: { service: string; area: string 
             pattern=".*\S.*"
             maxLength={fieldLimit}
             className={field}
-            placeholder="Surat, Gujarat"
+            placeholder="Any city worldwide (e.g. Jaipur, Mumbai, London)"
             defaultValue={area}
           />
         </span>

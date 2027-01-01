@@ -2,15 +2,17 @@
 
 ## Current status
 
-**Feature-complete core · Launch polish shipped · Vendor Discovery (F2) paused · 2027-01-01**
+**Feature-complete core · Launch polish shipped · Vendor Discovery (F2) live via Mappls + Geoapify · 2027-01-01**
 
 The custom domain (`https://makemymarriag.me`), Google sign-in, verified Resend sending
 (`noreply@makemymarriag.me`), live private **Backblaze B2** storage (`sharp` 480px WebP
 thumbnails, daily Vercel Cron cleanup), **Photo Gallery (`G3–G4`)**, **V2 Digital Invitation
 Designer** (`/invitations/designer`), **direct team invite emails**, **website hero photo
-picker**, **one-tap WhatsApp sharing**, **client-side printable QR code cards**, and **safe
-CSV exports** are built and verified. Vendor Discovery (`F2`) remains paused pending Google
-Cloud billing review.
+picker**, **one-tap WhatsApp sharing**, **client-side printable QR code cards**, **safe
+CSV exports**, and **Vendor Discovery (`F2`)** (combining **Mappls** for Indian local POI
+depth + **Geoapify** for global OpenStreetMap coverage) are built and verified. Google Places
+API integration remains ready as an automatic override once `GOOGLE_PLACES_API_KEY` is added
+after Google Cloud billing review.
 
 | Area | Verified so far | Still to verify |
 | --- | --- | --- |
@@ -38,12 +40,12 @@ Cloud billing review.
    enabled via REST.
 3. Confirm Vercel `CRON_SECRET` and verify scheduled cleanup in production.
 
-**Paused · Vendor Discovery (`F2`)**
-- Preserved untouched in `src/modules/vendors/`, `src/app/vendors/`,
-  `src/server/integrations/google/places.ts`, and `tests/vendors.browser.mjs`.
-- Waiting on Google Cloud billing verification under review, enabling **Places API (New)**,
-  configuring restricted `GOOGLE_PLACES_API_KEY`, obtaining the original OpenAPI file, and
-  verifying real vendor listings.
+**Vendor Discovery (`F2`) · Live via Mappls + Geoapify (Google Places paused)**
+- Live Indian + global vendor search uses `src/server/integrations/mappls/places.ts` +
+  `src/server/integrations/geoapify/places.ts` (`MAPPLS_API_KEY` + `GEOAPIFY_API_KEY`).
+- Google Places adapter (`src/server/integrations/google/places.ts`) is preserved and activates
+  automatically once Google Cloud billing verification clears, **Places API (New)** is enabled,
+  and `GOOGLE_PLACES_API_KEY` is added. OpenAPI REST endpoint awaits the original OpenAPI file.
 
 **Other pending setup**
 - Keep Gmail sender authorisation separate from Google sign-in; rotate any exposed secret
@@ -114,6 +116,41 @@ wedding's household. Review addressed blank lines, render memory and edits durin
 Formatting, focused lint, typecheck and production build passed. Repository lint still reports
 14 existing React hook errors. Live gallery photos, the full regression suite and signed-in
 production verification remain pending.
+
+### Vendor Discovery live via Mappls + Geoapify (F2)
+
+**Verified locally with live Mappls Static Key + Geoapify API (no credit card required) · 2027-01-01**
+
+Upgraded `/vendors` (`findVendors()`) to combine **Mappls (MapmyIndia)** for hyper-local Indian
+neighborhood shops/vendors and **Geoapify Places API** for worldwide OpenStreetMap coverage,
+deduplicating up to 30 unique listings per search while keeping Google Places
+(`src/server/integrations/google/places.ts`) ready as an automatic primary provider if
+`GOOGLE_PLACES_API_KEY` is added later:
+
+- **Shared global geocoding (`src/server/integrations/geoapify/places.ts`):** Uses both
+  `geocode/autocomplete` and `geocode/search` (`limit=5` each) to resolve ambiguous names like
+  `Delhi, India` vs `Delhi, LA, USA` and suburbs like `Tandalja, Vadodara` accurately across
+  India and worldwide. Removes `catering.cafe` noise, applies word-boundary filters, excludes
+  roads/paint shops/museums/passport booths, and shares one geocode lookup across providers.
+- **Mappls India adapter (`src/server/integrations/mappls/places.ts`):** Uses `search.mappls.com`
+  with a single Static Key (`MAPPLS_API_KEY`), verified category codes (`RTSCLT`, `RTSEVT`,
+  `COMBAN`, `RTSSTU`, `RTSFLR`, `RTSSLN`, `RTSJWL`, `FODSWT`, `FODBAK`, `RTSPRN`), `HTTP 204`
+  handling, `25 km` distance filtering, locality-first scoring, strict catering/decor/florist
+  filtering, and automatic skip for non-India searches.
+- **Combined UX (`vendor.service.ts`, `vendor-results.tsx`, `vendor-search.tsx`, `page.tsx`):**
+  Merges & deduplicates across providers (keeping richest phone/website/address), displays
+  accurate combined attribution (`Powered by Mappls & Geoapify`) with a one-click
+  `More on Google Maps ↗` link, enabled the `Photo Gallery` sidebar link (`/gallery`), and
+  updated search copy/placeholders for worldwide use.
+- **Verified:** `prettier`, `eslint --max-warnings=0`, `tsc --noEmit`, `vendor.test.mjs`
+  (`8/8`), and live smoke tests across Indian suburbs/cities (`Clothes @ Tandalja, Vadodara`
+  `8 -> 30`, `Caterers @ Tandalja, Vadodara` `0 -> 8`, `Decorators @ Tandalja, Vadodara`
+  `0 -> 17`, `Caterers @ Surat` `1 -> 8`, `Photographers @ Vadodara` `1 -> 26`,
+  `Venues @ Delhi, India` `30`, `Makeup @ Surat` `30`, `Sweets @ Jaipur` `30`,
+  `Jewellery @ Vadodara` `21`) plus global cities (`London`, `Paris`, `New York`, `Toronto`,
+  `Dubai`, `Tokyo`, `Sydney`). User manually verified locally and confirmed much better results.
+- **Required on Vercel:** Add `GEOAPIFY_API_KEY` and `MAPPLS_API_KEY` under Production
+  Environment Variables before deploying.
 
 ### Launch polish bundle: hero photo, WhatsApp share, QR cards & CSV exports
 
