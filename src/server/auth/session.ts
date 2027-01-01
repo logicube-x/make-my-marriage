@@ -1,5 +1,6 @@
 import 'server-only';
 import { timingSafeEqual } from 'node:crypto';
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import mongoose, {
   Schema,
@@ -76,14 +77,13 @@ export async function resolveSession(raw?: string) {
     expiresAt: { $gt: new Date() },
   }).lean();
   if (!session) return null;
-  const user = await sessionIdentity(
-    session.userId.toString(),
-    session.sessionVersion,
-    session.localOnly === true,
-  );
-  if (!user) return null;
+  const userId = session.userId.toString();
   const localOnly = session.localOnly === true;
-  const membership = localOnly ? null : await currentMembership(user.id);
+  const [user, membership] = await Promise.all([
+    sessionIdentity(userId, session.sessionVersion, localOnly),
+    localOnly ? Promise.resolve(null) : currentMembership(userId),
+  ]);
+  if (!user) return null;
   return {
     user,
     membership,
@@ -116,9 +116,9 @@ export async function rotateForMembership(account: TeamAccount, session: ClientS
   return { value, expires: rotated.expiresAt };
 }
 
-export async function currentAccount() {
+export const currentAccount = cache(async function currentAccount() {
   return resolveSession((await cookies()).get(sessionName)?.value);
-}
+});
 
 export function csrfToken(raw: string) {
   return digest('team-csrf:' + raw);
